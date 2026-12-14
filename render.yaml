@@ -5,7 +5,8 @@ services:
     name: simulador-rtc
     runtime: node
     plan: free
-    buildCommand: npm ci && npm run build
+    # --include=dev: instala as ferramentas de montagem mesmo com NODE_ENV=production.
+    buildCommand: npm ci --include=dev && npm run build
     startCommand: npm start
     healthCheckPath: /api/v1/ping
     autoDeploy: true
