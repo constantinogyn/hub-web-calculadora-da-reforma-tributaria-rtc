@@ -1,174 +1,135 @@
-# Hub Web — Calculadora da Reforma Tributária (RTC)
+# Simulador RTC (não oficial)
 
-[![Licença: MIT](https://img.shields.io/badge/Licen%C3%A7a-MIT-1E3A8A.svg)](LICENSE-RECEITA.md)
-[![Base Legal](https://img.shields.io/badge/Base%20Legal-LC%20214%2F2025%20%7C%20EC%20132%2F2023-2563EB.svg)](#base-legal-e-reposit%C3%B3rios-oficiais)
-[![Portaria Cotec](https://img.shields.io/badge/Portaria%20Cotec-n%C2%BA%20342%2F2026-059669.svg)](#auditoria-e-integridade)
-[![Stack](https://img.shields.io/badge/Stack-React%2019%20%7C%20Express%20BFF%20%7C%20TypeScript-0F172A.svg)](#stack-tecnol%C3%B3gica)
+Simulador independente da Reforma Tributária do Consumo (CBS, IBS e Imposto Seletivo).
 
-Aplicação web responsiva e auditável que centraliza, em um dashboard unificado, os três motores oficiais de código aberto publicados pela **Receita Federal do Brasil (RFB)** em parceria com o **Serpro** para a **Reforma Tributária do Consumo (RTC)** — formalizados pela **Portaria Cotec nº 342, de 12 de novembro de 2026**.
+> **Este app não é oficial e não tem vínculo com a Receita Federal.** Os resultados são
+> simulações e não substituem os motores oficiais nem a legislação.
 
----
+O app usa como **dado de referência** a tabela oficial de classificações tributárias
+(cClassTrib, CST, reduções e alíquotas de 2026) publicada pela Receita Federal no
+repositório [`ReceitaFederal/calculadora-rtc-regime-regular`](https://github.com/ReceitaFederal/calculadora-rtc-regime-regular)
+(tag 1.7.3). As regras de cálculo foram **reescritas em TypeScript**; o app não executa
+os motores oficiais (Java e Go).
 
-## Visão Geral dos Módulos
+## O que o app faz
 
-1. **Visão Geral (Dashboard Hub)**
-   - Cards com status e commit pinado dos 3 motores oficiais.
-   - Cronograma interativo da transição tributária (**2026 a 2033**), sincronizado globalmente com as calculadoras.
-   - Histórico de simulações recentes persistido no navegador (`localStorage`), com opção de reabrir e excluir registros.
-2. **Regime Regular (`ReceitaFederal/calculadora-rtc-regime-regular`)**
-   - Apuração em tempo real de **CBS**, **IBS Estadual**, **IBS Municipal** (princípio do destino) e **Imposto Seletivo (IS)**.
-   - Tabela dinâmica de itens com busca *autocomplete* de `cClassTrib` e reduções oficiais da LC 214/2025 (Cesta Básica 100%, Saúde/Educação/Insumos Agropecuários 60%, Profissões Regulamentadas 30%, Imposto Seletivo a partir de 2027).
-   - Arredondamento bancário **ABNT NBR 5891 (Half-Even)**, gráfico de composição (barra empilhada + donut), acordeão de memória de cálculo com fundamentação legal e exportação em **JSON**, **CSV** ou cópia de texto.
-3. **Validador de Documentos Fiscais XML (RTC)**
-   - Conferência estrutural e aritmética das tags `<IBSCBS>`, `<CST>`, `<cClassTrib>`, `<vBC>`, `<pCBS>`, `<vCBS>`, `<pIBSUF>`, `<vIBSUF>`, `<pIBSMun>`, `<vIBSMun>` e `<cMunFGIBS>` em arquivos NF-e, NFC-e e NFS-e.
-4. **Simples Nacional (`ReceitaFederal/calculadora-rtc-simples-nacional`)**
-   - Enquadramento por **Anexos I a V** e **RBT12** (Faixas 1 a 6, LC 123/2006).
-   - Comparativo lado a lado entre recolhimento **Por dentro do DAS** vs. **Recolhimento Regular por Fora (Híbrido)** (LC 214/2025, Art. 41).
-   - Destaque automático do **crédito tributário transferível ao adquirente B2B**.
-5. **Gerador de DANFSe (`ReceitaFederal/calculadora-rtc-gerador-danfse`)**
-   - Upload *drag-and-drop* (único ou em lote) de XML de NFS-e Padrão Nacional.
-   - Editor XML com modo de realce de sintaxe e validação estrutural em tempo real.
-   - Pré-visualização em folha A4 ou stream PDF nativo, impressão e download de PDF vetorial (`application/pdf`).
-6. **Auditoria, Integridade & Governança**
-   - Tabela de rastreabilidade dos 3 repositórios oficiais pinados em `rfb-manifest.json`, hashes SHA-256, status da migração Flyway do `calculadora-pro.db` e informações da Licença MIT.
+| Tela | O que faz |
+| --- | --- |
+| **Visão Geral** | Linha do tempo 2026–2033, alíquotas de cada ano (com a origem) e simulações salvas no navegador. |
+| **Regime Regular** | Calcula CBS, IBS estadual, IBS municipal e IS por item, com memória de cálculo. Exporta JSON e CSV. |
+| **Simples Nacional** | Estima CBS e IBS dentro do DAS e compara com o recolhimento "por fora". |
+| **Resumo da NFS-e** | Lê o XML de uma NFS-e e gera um PDF auxiliar **simplificado** (não é a DANFSe oficial). |
+| **Validador XML** | Confere o grupo `<IBSCBS>`, CST × cClassTrib e a conta base × alíquota. Não valida o esquema (XSD). |
+| **Fontes e Versões** | Mostra os repositórios usados como referência (tag e commit), os dados embutidos e os autotestes. |
 
----
+## O que é oficial e o que é estimativa
 
-## Arquitetura
+| Item | Situação |
+| --- | --- |
+| Tabela de cClassTrib, CST e reduções | **Oficial** — extraída das migrações SQL (até V0074) pelo script `scripts/gerar-catalogo-oficial.py`. |
+| Alíquotas de 2026 (CBS 0,9%, IBS estadual 0,1%, IBS municipal 0%) | **Oficial** — tabela de alíquotas de referência da base oficial. |
+| Alíquotas de 2027 a 2033 | **Estimativa do app.** A base oficial removeu esses valores (migrações V0053 e V0056). Na tela você pode usar a estimativa ou informar as suas. Todo resultado mostra a origem. |
+| Imposto Seletivo | **Sem alíquota oficial.** O app só calcula IS com a alíquota que você informar, a partir de 2027. |
+| Simples Nacional | **Estimativa do app.** As tabelas da LC 123/2006 foram transcritas e ainda **não foram conferidas** com o texto oficial. A divisão do DAS entre CBS e IBS é uma metodologia própria. Se você informar as alíquotas pCBSSN e pIBSSN do PGDAS-D, o app usa a fórmula oficial. |
+| PDF da NFS-e | **Não oficial.** Resumo simplificado, sem o leiaute da DANFSe. |
+| Arredondamento | Segue a ADR003 do motor oficial: conta decimal exata, arredondamento HALF_EVEN, valores com 2 casas e alíquotas com até 4 casas. |
 
-A aplicação segue o padrão **BFF (Backend-for-Frontend)** em Express (`/api/v1/*`) desacoplado dos motores de cálculo e geração de PDF, pronto para apontar diretamente aos contêineres oficiais Java/Maven e Go da organização `ReceitaFederal`.
+Diferença conhecida: para classificações "sem alíquota" ou com alíquota zero, o app usa 0
+mesmo quando você informa alíquotas (no motor oficial a alíquota informada prevaleceria).
 
-```text
-+-------------------------------------------------------------------+
-|               FRONTEND WEB (React 19 + Tailwind CSS v4)           |
-|   Visão Geral | Regime Regular | Simples | DANFSe | XML | Audit   |
-+---------------------------------+---------------------------------+
-                                  | REST / JSON / PDF Stream
-                                  v
-+-------------------------------------------------------------------+
-|                   API GATEWAY / BFF (server.ts)                   |
-|  - Validação de contratos com Zod                                 |
-|  - Manifesto de integridade (rfb-manifest.json)                   |
-|  - Geração vetorial de PDF DANFSe (pdf-lib)                       |
-+-----------+---------------------+---------------------+-----------+
-            |                     |                     |
-            v                     v                     v
-+-------------------+   +-------------------+   +-------------------+
-| Regime Regular    |   | Simples Nacional  |   | Gerador DANFSe    |
-| (CBS, IBS, IS)    |   | (CBS, IBS · DAS)  |   | (XML -> PDF)      |
-+-------------------+   +-------------------+   +-------------------+
+## Como rodar no Windows
+
+### 1. Instale o Node.js
+
+Baixe a versão **LTS** (22.12 ou mais nova) em <https://nodejs.org> e instale com as opções padrão.
+Para conferir, abra o **Prompt de Comando** (ou PowerShell) e digite:
+
+```bash
+node --version
 ```
 
----
+### 2. Baixe o projeto
 
-## Base Legal e Repositórios Oficiais
+Baixe o ZIP do repositório no GitHub (botão **Code → Download ZIP**) e extraia numa pasta,
+por exemplo `C:\projetos\simulador-rtc`. No Prompt de Comando, entre na pasta:
 
-| Módulo | Repositório Oficial | Runtime de Referência | Versão / Commit Pinado |
-| :--- | :--- | :--- | :--- |
-| **Regime Regular** | [`ReceitaFederal/calculadora-rtc-regime-regular`](https://github.com/ReceitaFederal/calculadora-rtc-regime-regular) | Java 21 · Maven · SQLite/Flyway | `v1.4.2-rtc2026` (`f1eebd7`) |
-| **Simples Nacional** | [`ReceitaFederal/calculadora-rtc-simples-nacional`](https://github.com/ReceitaFederal/calculadora-rtc-simples-nacional) | Java 21 · Maven · SQLite/Flyway | `v1.2.0-rtc2026` (`8a4c21e`) |
-| **Gerador de DANFSe** | [`ReceitaFederal/calculadora-rtc-gerador-danfse`](https://github.com/ReceitaFederal/calculadora-rtc-gerador-danfse) | Go 1.23 · PDF Vetorial | `v1.1.3-danfse` (`3d9b6f0`) |
+```bash
+cd C:\projetos\simulador-rtc
+```
 
-- **Normativos de referência:** Emenda Constitucional nº 132/2023, Lei Complementar nº 214/2025, Lei Complementar nº 123/2006 e Portaria Cotec nº 342/2026.
+### 3. Instale as dependências
 
----
-
-## Contratos da API (BFF `/api/v1`)
-
-| Método | Endpoint | Descrição |
-| :--- | :--- | :--- |
-| `GET` | `/api/v1/health` | Retorna status operacional dos 3 motores, commits SHA, hashes de `rfb-manifest.json` e metadados Flyway. |
-| `GET` | `/api/v1/tabelas/cclasstrib?q=` | Consulta a tabela auxiliar `cClassTrib` (códigos, NCM/NBS de referência, CST e reduções). |
-| `POST` | `/api/v1/regime-regular/calcular` | Calcula CBS, IBS Estadual/Municipal e IS por item e retorna memória de cálculo e base legal. |
-| `POST` | `/api/v1/regime-regular/validar-xml` | Valida XML de documento fiscal (NF-e / NFC-e / NFS-e) segundo regras da RTC. |
-| `POST` | `/api/v1/simples-nacional/calcular` | Calcula faixa RBT12, CBS/IBS no DAS vs. regime híbrido e crédito transferível B2B. |
-| `POST` | `/api/v1/danfse/gerar` | Recebe XML de NFS-e e retorna stream binário `application/pdf` da DANFSe. |
-
----
-
-## Stack Tecnológica
-
-- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4 (Light & Dark Mode), Lucide React, Recharts
-- **Backend / BFF:** Node.js, Express, `tsx`, Zod, `pdf-lib`
-- **Tipografia:** `Plus Jakarta Sans` (interface) e `JetBrains Mono` com `tabular-nums` (valores monetários, alíquotas, NCM/CST e hashes)
-- **Testes:** Runner nativo `node:test` + `node:assert/strict`
-
----
-
-## Como Executar Localmente
-
-### Pré-requisitos
-- **Node.js 20+** (ou 22+) e `npm`
-
-### 1. Instalar dependências
 ```bash
 npm install
 ```
 
-### 2. Iniciar em modo de desenvolvimento (BFF + Frontend na porta 3000)
+Não use `--force` nem `--legacy-peer-deps`: a instalação deve funcionar sem eles.
+
+### 4. Abra o app
+
 ```bash
 npm run dev
 ```
-Acesse `http://localhost:3000`.
 
-### 3. Executar testes unitários dos motores fiscais
+Abra <http://localhost:3000> no navegador. Para parar, aperte `Ctrl + C` no Prompt.
+
+### Outros comandos
+
+| Comando | Para que serve |
+| --- | --- |
+| `npm test` | Roda os testes (exemplos oficiais e casos de erro). |
+| `npm run lint` | Confere os tipos do TypeScript. |
+| `npm run build` | Gera a versão de produção na pasta `dist`. |
+| `npm start` | Abre a versão de produção (rode `npm run build` antes). |
+| `npm run check` | Roda lint, testes e build em sequência. |
+| `npm run clean` | Apaga a pasta `dist`. |
+
+### Porta e endereço
+
+Por padrão o servidor só aceita conexões do próprio computador (`127.0.0.1`), na porta 3000.
+Para mudar, defina as variáveis antes de rodar. No **PowerShell**:
+
 ```bash
-npx tsx --test src/engines/engines.test.ts
+$env:PORT="8080"; npm run dev
 ```
 
-### 4. Verificar tipagem e gerar build de produção
+No **Prompt de Comando**:
+
 ```bash
-npm run lint
-npm run build
-npm start
+set PORT=8080&& npm run dev
 ```
 
----
+Para aceitar conexões de outras máquinas (por exemplo, no Google AI Studio ou Cloud Run),
+use `HOST=0.0.0.0` da mesma forma.
 
-## Estrutura de Pastas
+## Estrutura
 
-```text
-.
-├── rfb-manifest.json                  # Manifesto com commits e hashes (Portaria Cotec nº 342/2026)
-├── LICENSE-RECEITA.md                 # Aviso de copyright e Licença MIT (RFB / Serpro)
-├── server.ts                          # Servidor Express (BFF /api/v1/* + Vite middleware)
-├── index.html                         # Entrada HTML e fontes (Plus Jakarta Sans + JetBrains Mono)
-└── src/
-    ├── App.tsx                        # Shell principal, rotas, tema Light/Dark e estado global
-    ├── index.css                      # Tailwind CSS v4 + variante dark + estilos tabulares
-    ├── engines/
-    │   ├── types.ts                   # Tipos TypeScript e schemas Zod
-    │   ├── catalog.ts                 # Cronograma 2026-2033, tabela cClassTrib, UFs e Anexos Simples
-    │   ├── regimeRegular.ts           # Motor de cálculo Regime Regular (CBS, IBS, IS, ABNT NBR 5891)
-    │   ├── simplesNacional.ts         # Motor Simples Nacional (RBT12, DAS vs. Híbrido, crédito B2B)
-    │   ├── xmlTools.ts                # Validador XML RTC, parser NFS-e e XMLs de exemplo
-    │   ├── danfsePdf.ts               # Gerador vetorial A4 de DANFSe em PDF (pdf-lib)
-    │   └── engines.test.ts            # Suíte de testes unitários (node:test)
-    ├── utils/
-    │   ├── api.ts                     # Cliente HTTP tipado para o BFF
-    │   ├── formatters.ts              # Formatadores BRL, percentuais, datas e download
-    │   └── storage.ts                 # Persistência de tema e simulações em localStorage
-    └── components/
-        ├── layout/
-        │   ├── Sidebar.tsx            # Barra lateral colapsável e menu mobile
-        │   └── Topbar.tsx             # Breadcrumb, seletor de competência (2026–2033) e tema
-        └── views/
-            ├── OverviewView.tsx       # Visão Geral (Hub + Cronograma + Simulações Recentes)
-            ├── RegimeRegularView.tsx  # Calculadora Regime Regular + Gráfico + Memória Legal
-            ├── SimplesNacionalView.tsx# Calculadora Simples Nacional + Comparativo B2B
-            ├── DanfseView.tsx         # Gerador de DANFSe (Upload, Editor XML, A4/PDF)
-            ├── XmlValidatorPanel.tsx  # Validador de XML RTC
-            └── AuditView.tsx          # Auditoria, Hashes e Governança
+```
+server.ts                 # inicia o servidor (Vite em desenvolvimento, dist em produção)
+server/app.ts             # rotas da API /api/v1/*
+server/autoteste.ts       # autotestes mostrados em "Fontes e Versões"
+src/engines/              # cálculo, sem interface
+  data/cclasstrib-oficial.json   # dados extraídos da base oficial
+  referencias.ts          # versões e commits dos repositórios de referência (lugar único)
+  transicao.ts            # cronograma e alíquotas por ano (oficial x estimativa)
+  classificacao.ts        # validação de cClassTrib e CST
+  regimeRegular.ts        # cálculo de CBS, IBS e IS
+  simplesNacional.ts, lc123.ts   # estimativa do Simples Nacional
+  decimal.ts              # conta decimal exata e arredondamento HALF_EVEN
+  xmlTools.ts, danfsePdf.ts      # leitura de XML e PDF auxiliar
+src/components/           # telas, divididas por módulo
+scripts/gerar-catalogo-oficial.py  # regenera o JSON a partir das migrações oficiais
 ```
 
----
+## Atualizar os dados oficiais
 
-## Auditoria e Integridade
+1. Clone o repositório oficial na tag desejada.
+2. Rode `python scripts/gerar-catalogo-oficial.py <pasta-do-clone>` (veja as instruções no próprio script).
+3. Atualize a tag e o commit em `src/engines/referencias.ts`.
+4. Rode `npm run check`.
 
-Os hashes de referência, commits pinados e metadados da migração Flyway do banco `calculadora-pro.db` são mantidos no arquivo [`rfb-manifest.json`](rfb-manifest.json) e expostos pelo endpoint `GET /api/v1/health` e pela aba **Auditoria & Versões** da interface.
+## Licença
 
----
-
-## Licença e Créditos
-
-Este projeto é distribuído sob a **Licença MIT**, mantendo integralmente os créditos e avisos de direitos autorais referentes aos repositórios oficiais de código aberto da **Secretaria Especial da Receita Federal do Brasil (RFB)** e do **Serpro** (Portaria Cotec nº 342/2026). Consulte [`LICENSE-RECEITA.md`](LICENSE-RECEITA.md) para mais detalhes.
+Os dados e o XML de exemplo derivados dos repositórios da Receita Federal seguem a
+Licença MIT deles; veja [LICENSE-RECEITA.md](LICENSE-RECEITA.md). O código deste app
+ainda não tem um arquivo de licença próprio.
