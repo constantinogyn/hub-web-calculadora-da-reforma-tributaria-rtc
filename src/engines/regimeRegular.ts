@@ -1,256 +1,345 @@
-import { CLASS_TRIB_CATALOG, CST_OPTIONS, TRANSITION_SCHEDULE, findClassTrib } from './catalog';
+import {
+  ErroValidacaoCalculo,
+  FONTE_CATALOGO,
+  fundamentacaoTexto,
+  percentualVigente,
+  validarClassificacao,
+  type ClassificacaoOficial,
+  type TratamentoOficial,
+  type TributoCbsIbs,
+} from './classificacao';
+import { Decimal, arredondarAliquota, arredondarValor, somar } from './decimal';
+import {
+  AVISO_NAO_OFICIAL,
+  DATA_CONFERENCIA_REFERENCIAS,
+  POLITICA_ARREDONDAMENTO,
+  referencia,
+} from './referencias';
+import { resolverAliquotasNominais, type AliquotasNominais, type OrigemAliquotas } from './transicao';
 import {
   regimeRegularRequestSchema,
-  type CompetencyYear,
+  type AvisoCalculo,
   type MemoriaCalculoPasso,
   type RegimeRegularItemResultado,
   type RegimeRegularRequest,
   type RegimeRegularResponse,
+  type TributoValor,
 } from './types';
 
-/**
- * Arredondamento bancário (Half-Even / ABNT NBR 5891) em 2 casas decimais,
- * alinhado à política oficial do motor ReceitaFederal/calculadora-rtc-regime-regular.
- */
-export function roundHalfEven(value: number, decimals = 2): number {
-  const factor = Math.pow(10, decimals);
-  const scaled = value * factor;
-  const floored = Math.floor(scaled);
-  const diff = scaled - floored;
-  const eps = 1e-10;
+export { searchClassTrib } from './classificacao';
 
-  if (Math.abs(diff - 0.5) < eps) {
-    return (floored % 2 === 0 ? floored : floored + 1) / factor;
-  }
-  return Math.round(scaled) / factor;
+/**
+ * Motor do Regime Regular (CBS, IBS e IS) — reimplementação independente.
+ *
+ * Segue as regras do motor oficial ReceitaFederal/calculadora-rtc-regime-regular
+ * (tag 1.7.3) para os casos suportados:
+ * - alíquota nominal publicada com 4 casas; alíquota efetiva =
+ *   arred4(nominal × (1 − redução)); valor = arred2(base × efetiva ÷ 100);
+ * - diferimento: vDif = arred2(base × efetiva ÷ 100 × pDif ÷ 100);
+ *   devido = calculado − vDif;
+ * - a base de CBS/IBS inclui o IS calculado;
+ * - CSTs sem grupo IBS/CBS no documento (ex.: 410, 400) não geram valores;
+ * - totais = soma dos valores publicados por item.
+ *
+ * Diferenças conhecidas em relação ao motor oficial estão registradas nos
+ * avisos do resultado e no README.
+ */
+
+const TRIBUTOS: Array<{ chave: 'cbs' | 'ibsEstadual' | 'ibsMunicipal'; tributo: TributoCbsIbs; nome: string }> = [
+  { chave: 'cbs', tributo: 'CBS', nome: 'CBS' },
+  { chave: 'ibsEstadual', tributo: 'IBSUF', nome: 'IBS Estadual' },
+  { chave: 'ibsMunicipal', tributo: 'IBSMun', nome: 'IBS Municipal' },
+];
+
+const ZERO_TRIBUTO: TributoValor = {
+  aliquotaPct: 0,
+  reducaoPct: 0,
+  aliquotaEfetivaPct: 0,
+  valorCalculado: 0,
+  valorDiferido: 0,
+  valor: 0,
+};
+
+interface AliquotaItem {
+  nominal: Decimal;
+  origem: OrigemAliquotas | 'fixa-oficial' | 'zero';
 }
 
-export function roundRate(value: number): number {
-  return Math.round(value * 1000000) / 1000000;
+function fmt(valor: Decimal | number, casas = 2): string {
+  return Decimal.of(valor).toFixed(casas).replace('.', ',');
+}
+
+function fmtPct(valor: Decimal | number): string {
+  return `${Decimal.of(valor).toString().replace('.', ',')}%`;
+}
+
+function aliquotaDoItem(
+  classificacao: ClassificacaoOficial,
+  tratamento: TratamentoOficial,
+  tributo: TributoCbsIbs,
+  chave: keyof AliquotasNominais,
+  nominais: AliquotasNominais,
+  origemOperacao: OrigemAliquotas,
+  data: string
+): AliquotaItem {
+  // A expressão oficial da alíquota é "0" ou o tipo é "Sem alíquota".
+  if (tratamento.aliquotaZero || classificacao.tipoAliquota === 'Sem alíquota') {
+    return { nominal: Decimal.ZERO, origem: 'zero' };
+  }
+  const tipo = classificacao.codigo === '510001' ? 'Padrão' : classificacao.tipoAliquota;
+  if (tipo === 'Fixa' || tipo === 'Uniforme setorial') {
+    const fixa = percentualVigente(classificacao.aliquotasFixas, tributo, data);
+    if (fixa !== null && origemOperacao !== 'informada') {
+      return { nominal: Decimal.of(fixa), origem: 'fixa-oficial' };
+    }
+    if (origemOperacao === 'informada') {
+      return { nominal: Decimal.of(nominais[chave]), origem: 'informada' };
+    }
+    throw new ErroValidacaoCalculo(
+      'ALIQUOTA_NAO_PUBLICADA',
+      `O cClassTrib ${classificacao.codigo} usa alíquota "${classificacao.tipoAliquota}", sem valor oficial publicado para ${data}. Informe as alíquotas nominais para simular.`,
+      'aliquotasNominais'
+    );
+  }
+  return { nominal: Decimal.of(nominais[chave]), origem: origemOperacao };
+}
+
+function calcularTributo(
+  base: Decimal,
+  aliquota: Decimal,
+  reducaoPct: Decimal,
+  diferimentoPct: number | null
+): { valor: TributoValor; efetiva: Decimal } {
+  const aliquotaPublicada = arredondarAliquota(aliquota);
+  const efetiva = arredondarAliquota(
+    aliquotaPublicada.times(Decimal.ONE.minus(reducaoPct.movePointLeft(2)))
+  );
+  const exato = base.times(efetiva).movePointLeft(2);
+  const calculado = arredondarValor(exato);
+  let diferido = Decimal.ZERO;
+  let devido = calculado;
+  if (diferimentoPct !== null) {
+    const pDif = arredondarAliquota(diferimentoPct);
+    diferido = arredondarValor(exato.times(pDif).movePointLeft(2));
+    devido = calculado.minus(diferido).max(0);
+  }
+  return {
+    efetiva,
+    valor: {
+      aliquotaPct: aliquotaPublicada.toNumber(),
+      reducaoPct: reducaoPct.toNumber(),
+      aliquotaEfetivaPct: efetiva.toNumber(),
+      valorCalculado: calculado.toNumber(),
+      valorDiferido: diferido.toNumber(),
+      valor: devido.toNumber(),
+    },
+  };
 }
 
 export function calcularRegimeRegular(input: RegimeRegularRequest): RegimeRegularResponse {
   const parsed = regimeRegularRequestSchema.parse(input);
-  const yearKey = parsed.anoCompetencia as CompetencyYear;
-  const yearRule = TRANSITION_SCHEDULE[yearKey];
+  const ano = parsed.anoCompetencia;
+  const data = parsed.dataFatoGerador.slice(0, 10);
 
-  let valorBrutoTotal = 0;
-  let totalDescontos = 0;
-  let valorOperacaoTotal = 0;
+  if (Number(data.slice(0, 4)) !== ano) {
+    throw new ErroValidacaoCalculo(
+      'DATA_FORA_DA_COMPETENCIA',
+      `A data do fato gerador (${data}) não pertence ao ano de competência ${ano}.`,
+      'dataFatoGerador'
+    );
+  }
 
-  let somaCbs = 0;
-  let somaIbsUf = 0;
-  let somaIbsMun = 0;
-  let somaIs = 0;
-
-  const itensResultado: RegimeRegularItemResultado[] = [];
-  const memoriaCalculo: MemoriaCalculoPasso[] = [];
-
-  for (const item of parsed.itens) {
-    const valorBrutoItem = roundHalfEven(item.quantidade * item.valorUnitario);
-    const descontoItem = roundHalfEven(Math.min(item.desconto, valorBrutoItem));
-    const baseCalculo = roundHalfEven(Math.max(0, valorBrutoItem - descontoItem));
-
-    valorBrutoTotal = roundHalfEven(valorBrutoTotal + valorBrutoItem);
-    totalDescontos = roundHalfEven(totalDescontos + descontoItem);
-    valorOperacaoTotal = roundHalfEven(valorOperacaoTotal + baseCalculo);
-
-    const classTrib = findClassTrib(item.cClassTrib);
-    const cstMeta = CST_OPTIONS.find((c) => c.codigo === item.cst) ?? CST_OPTIONS[0];
-    const fatorCst = cstMeta.fatorTributacao;
-
-    // CST 410 (Imunidade/Não incidência) ou 510 (Diferimento) zera o recolhimento na operação
-    const reducaoCbsEfetiva = fatorCst === 0 ? 1 : classTrib.reducaoCbs;
-    const reducaoIbsEfetiva = fatorCst === 0 ? 1 : classTrib.reducaoIbs;
-
-    const aliqCbsNominal = yearRule.aliquotaCbsReferencia;
-    const aliqIbsUfNominal = yearRule.aliquotaIbsEstadualReferencia;
-    const aliqIbsMunNominal = yearRule.aliquotaIbsMunicipalReferencia;
-    const aliqIsNominal = yearRule.impostoSeletivoAtivo ? classTrib.aliquotaIsReferencia : 0;
-
-    const aliqCbsEfetiva = roundRate(aliqCbsNominal * (1 - reducaoCbsEfetiva));
-    const aliqIbsUfEfetiva = roundRate(aliqIbsUfNominal * (1 - reducaoIbsEfetiva));
-    const aliqIbsMunEfetiva = roundRate(aliqIbsMunNominal * (1 - reducaoIbsEfetiva));
-    const aliqIsEfetiva = roundRate(fatorCst === 0 ? 0 : aliqIsNominal);
-
-    // Imposto Seletivo (IS) compõe a base da CBS e do IBS quando vigente (LC 214/2025 Art. 12, § 1º, II)
-    const valorIs = roundHalfEven(baseCalculo * aliqIsEfetiva);
-    const baseCbsIbs = roundHalfEven(baseCalculo + valorIs);
-
-    const valorCbs = roundHalfEven(baseCbsIbs * aliqCbsEfetiva);
-    const valorIbsUf = roundHalfEven(baseCbsIbs * aliqIbsUfEfetiva);
-    const valorIbsMun = roundHalfEven(baseCbsIbs * aliqIbsMunEfetiva);
-
-    somaIs = roundHalfEven(somaIs + valorIs);
-    somaCbs = roundHalfEven(somaCbs + valorCbs);
-    somaIbsUf = roundHalfEven(somaIbsUf + valorIbsUf);
-    somaIbsMun = roundHalfEven(somaIbsMun + valorIbsMun);
-
-    const totalTributosItem = roundHalfEven(valorCbs + valorIbsUf + valorIbsMun + valorIs);
-
-    itensResultado.push({
-      id: item.id,
-      descricao: item.descricao,
-      ncmNbs: item.ncmNbs,
-      cst: item.cst,
-      cClassTrib: classTrib.codigo,
-      baseCalculo,
-      cbs: {
-        aliquotaNominal: aliqCbsNominal,
-        reducaoAplicada: reducaoCbsEfetiva,
-        aliquota: aliqCbsEfetiva,
-        valor: valorCbs,
-      },
-      ibsEstadual: {
-        aliquotaNominal: aliqIbsUfNominal,
-        reducaoAplicada: reducaoIbsEfetiva,
-        aliquota: aliqIbsUfEfetiva,
-        valor: valorIbsUf,
-      },
-      ibsMunicipal: {
-        aliquotaNominal: aliqIbsMunNominal,
-        reducaoAplicada: reducaoIbsEfetiva,
-        aliquota: aliqIbsMunEfetiva,
-        valor: valorIbsMun,
-      },
-      impostoSeletivo: {
-        aliquotaNominal: aliqIsNominal,
-        reducaoAplicada: fatorCst === 0 ? 1 : 0,
-        aliquota: aliqIsEfetiva,
-        valor: valorIs,
-      },
-      totalTributos: totalTributosItem,
+  const resolvidas = resolverAliquotasNominais(ano, parsed.aliquotasNominais ?? null);
+  const nominais = resolvidas.aliquotas;
+  const avisos: AvisoCalculo[] = [];
+  if (resolvidas.origem === 'estimativa') {
+    avisos.push({
+      tipo: 'estimativa',
+      mensagem: `Alíquotas de CBS/IBS de ${ano} são ESTIMATIVAS do app (CBS ${fmtPct(nominais.cbs)}, IBS estadual ${fmtPct(nominais.ibsEstadual)}, IBS municipal ${fmtPct(nominais.ibsMunicipal)}). ${resolvidas.fonte}`,
     });
-
-    if (valorIs > 0) {
-      memoriaCalculo.push({
-        itemDescricao: item.descricao,
-        tributo: 'Imposto Seletivo',
-        baseCalculo,
-        aliquotaEfetiva: aliqIsEfetiva,
-        valor: valorIs,
-        formula: `R$ ${baseCalculo.toFixed(2)} × ${(aliqIsEfetiva * 100).toFixed(2)}% (compõe base CBS/IBS)`,
-        fundamentacaoLegal: `${classTrib.fundamentacaoLegal} · LC 214/2025 Art. 12, § 1º, II`,
-      });
-    }
-
-    memoriaCalculo.push({
-      itemDescricao: item.descricao,
-      tributo: 'CBS',
-      baseCalculo: baseCbsIbs,
-      aliquotaEfetiva: aliqCbsEfetiva,
-      valor: valorCbs,
-      formula:
-        reducaoCbsEfetiva > 0
-          ? `R$ ${baseCbsIbs.toFixed(2)} × ${(aliqCbsNominal * 100).toFixed(2)}% × (1 − ${(reducaoCbsEfetiva * 100).toFixed(0)}%)`
-          : `R$ ${baseCbsIbs.toFixed(2)} × ${(aliqCbsEfetiva * 100).toFixed(2)}%`,
-      fundamentacaoLegal: `${classTrib.fundamentacaoLegal} · ${yearRule.marcosLegais}`,
-    });
-
-    memoriaCalculo.push({
-      itemDescricao: item.descricao,
-      tributo: 'IBS Estadual',
-      baseCalculo: baseCbsIbs,
-      aliquotaEfetiva: aliqIbsUfEfetiva,
-      valor: valorIbsUf,
-      formula:
-        reducaoIbsEfetiva > 0
-          ? `R$ ${baseCbsIbs.toFixed(2)} × ${(aliqIbsUfNominal * 100).toFixed(2)}% × (1 − ${(reducaoIbsEfetiva * 100).toFixed(0)}%) [Destino: ${parsed.ufDestino}]`
-          : `R$ ${baseCbsIbs.toFixed(2)} × ${(aliqIbsUfEfetiva * 100).toFixed(2)}% [Destino: ${parsed.ufDestino}]`,
-      fundamentacaoLegal: `LC 214/2025 Art. 11 (Princípio do Destino) · ${classTrib.fundamentacaoLegal}`,
-    });
-
-    memoriaCalculo.push({
-      itemDescricao: item.descricao,
-      tributo: 'IBS Municipal',
-      baseCalculo: baseCbsIbs,
-      aliquotaEfetiva: aliqIbsMunEfetiva,
-      valor: valorIbsMun,
-      formula:
-        reducaoIbsEfetiva > 0
-          ? `R$ ${baseCbsIbs.toFixed(2)} × ${(aliqIbsMunNominal * 100).toFixed(2)}% × (1 − ${(reducaoIbsEfetiva * 100).toFixed(0)}%) [Mun.: ${parsed.municipioDestino}]`
-          : `R$ ${baseCbsIbs.toFixed(2)} × ${(aliqIbsMunEfetiva * 100).toFixed(2)}% [Mun.: ${parsed.municipioDestino}]`,
-      fundamentacaoLegal: `LC 214/2025 Art. 11 (IBS Municipal) · ${yearRule.marcosLegais}`,
+  } else if (resolvidas.origem === 'informada') {
+    avisos.push({
+      tipo: 'informada',
+      mensagem: `Cálculo simulado com alíquotas informadas pelo usuário (CBS ${fmtPct(nominais.cbs)}, IBS estadual ${fmtPct(nominais.ibsEstadual)}, IBS municipal ${fmtPct(nominais.ibsMunicipal)}). Não há alíquota oficial publicada para ${ano}.`,
     });
   }
 
-  const totalTributos = roundHalfEven(somaCbs + somaIbsUf + somaIbsMun + somaIs);
-  const valorTotalComTributos = roundHalfEven(valorOperacaoTotal + totalTributos);
-  const cargaEfetivaPercentual =
-    valorOperacaoTotal > 0 ? roundHalfEven((totalTributos / valorOperacaoTotal) * 100, 2) : 0;
+  const itens: RegimeRegularItemResultado[] = [];
+  const memoriaCalculo: MemoriaCalculoPasso[] = [];
+  const brutos: Decimal[] = [];
+  const descontos: Decimal[] = [];
+  const valoresItens: Decimal[] = [];
 
-  const aliqEfetivaCbsTotal =
-    valorOperacaoTotal > 0 ? roundRate(somaCbs / valorOperacaoTotal) : 0;
-  const aliqEfetivaIbsUfTotal =
-    valorOperacaoTotal > 0 ? roundRate(somaIbsUf / valorOperacaoTotal) : 0;
-  const aliqEfetivaIbsMunTotal =
-    valorOperacaoTotal > 0 ? roundRate(somaIbsMun / valorOperacaoTotal) : 0;
-  const aliqEfetivaIsTotal =
-    valorOperacaoTotal > 0 ? roundRate(somaIs / valorOperacaoTotal) : 0;
+  parsed.itens.forEach((item, indice) => {
+    const campoItem = `itens.${indice}`;
+    let validada;
+    try {
+      validada = validarClassificacao(item.cClassTrib, item.cst, data, `${campoItem}.cClassTrib`);
+    } catch (erro) {
+      if (erro instanceof ErroValidacaoCalculo) {
+        throw new ErroValidacaoCalculo(erro.codigo, `Item ${indice + 1} ("${item.descricao}"): ${erro.message}`, erro.campo === 'cst' ? `${campoItem}.cst` : erro.campo);
+      }
+      throw erro;
+    }
+    const { classificacao, tratamento } = validada;
 
+    const bruto = arredondarValor(Decimal.of(item.quantidade).times(item.valorUnitario));
+    const desconto = arredondarValor(Decimal.of(item.desconto ?? 0).min(bruto));
+    const valorItem = bruto.minus(desconto);
+    brutos.push(bruto);
+    descontos.push(desconto);
+    valoresItens.push(valorItem);
+
+    // Imposto Seletivo: só com alíquota informada pelo usuário, a partir de 2027.
+    let impostoSeletivo: TributoValor = ZERO_TRIBUTO;
+    let valorIs = Decimal.ZERO;
+    if (item.aliquotaImpostoSeletivo !== undefined && item.aliquotaImpostoSeletivo > 0) {
+      if (ano < 2027) {
+        throw new ErroValidacaoCalculo(
+          'IS_ANTES_DE_2027',
+          `Item ${indice + 1} ("${item.descricao}"): o Imposto Seletivo só existe a partir de 2027.`,
+          `${campoItem}.aliquotaImpostoSeletivo`
+        );
+      }
+      const r = calcularTributo(valorItem, Decimal.of(item.aliquotaImpostoSeletivo), Decimal.ZERO, null);
+      impostoSeletivo = r.valor;
+      valorIs = Decimal.of(r.valor.valor);
+      avisos.push({
+        tipo: 'informada',
+        mensagem: `Item ${indice + 1}: alíquota de Imposto Seletivo (${fmtPct(r.valor.aliquotaPct)}) informada pelo usuário. A base oficial não publica alíquotas de IS.`,
+      });
+      memoriaCalculo.push({
+        itemDescricao: item.descricao,
+        tributo: 'Imposto Seletivo',
+        baseCalculo: valorItem.toNumber(),
+        aliquotaEfetivaPct: r.valor.aliquotaEfetivaPct,
+        valor: r.valor.valor,
+        formula: `R$ ${fmt(valorItem)} × ${fmtPct(r.valor.aliquotaPct)} (alíquota informada; o IS integra a base de CBS/IBS)`,
+        fundamentacaoLegal: 'LC 214/2025, art. 12, § 1º (IS na base de CBS/IBS)',
+      });
+    }
+
+    // Base de CBS/IBS: valor do item + IS calculado, com a regra de base do tratamento.
+    let base = valorItem.plus(valorIs);
+    if (tratamento.base === 'metade') base = base.times('0.5');
+    if (tratamento.base === 'zero') base = Decimal.ZERO;
+    base = arredondarValor(base);
+
+    const resultadoItem: RegimeRegularItemResultado = {
+      id: item.id,
+      descricao: item.descricao,
+      ncmNbs: item.ncmNbs,
+      cst: classificacao.cst,
+      cClassTrib: classificacao.codigo,
+      descricaoClassificacao: classificacao.descricao,
+      valorItem: valorItem.toNumber(),
+      baseCalculo: base.toNumber(),
+      possuiGrupoIbsCbs: classificacao.grupoIbsCbs,
+      cbs: ZERO_TRIBUTO,
+      ibsEstadual: ZERO_TRIBUTO,
+      ibsMunicipal: ZERO_TRIBUTO,
+      impostoSeletivo,
+      totalTributos: 0,
+    };
+
+    const fundamentacao = `${fundamentacaoTexto(classificacao)} · cClassTrib ${classificacao.codigo}`;
+
+    if (!classificacao.grupoIbsCbs) {
+      memoriaCalculo.push({
+        itemDescricao: item.descricao,
+        tributo: 'CBS/IBS',
+        baseCalculo: 0,
+        aliquotaEfetivaPct: 0,
+        valor: 0,
+        formula: `CST ${classificacao.cst} (${classificacao.cstDescricao}) não gera grupo IBS/CBS no documento: sem valores de CBS/IBS.`,
+        fundamentacaoLegal: fundamentacao,
+      });
+    } else {
+      for (const { chave, tributo, nome } of TRIBUTOS) {
+        const aliquota = aliquotaDoItem(classificacao, tratamento, tributo, chave, nominais, resolvidas.origem, data);
+        const reducao = tratamento.possuiReducao
+          ? Decimal.of(percentualVigente(classificacao.reducoes, tributo, data) ?? 0)
+          : Decimal.ZERO;
+        const r = calcularTributo(base, aliquota.nominal, reducao, tratamento.diferimentoPercentual);
+        resultadoItem[chave] = r.valor;
+
+        const partes = [`R$ ${fmt(base)} × ${fmtPct(r.valor.aliquotaPct)}`];
+        if (!reducao.isZero()) partes.push(`× (1 − ${fmtPct(reducao)}) = alíquota efetiva ${fmtPct(r.efetiva)}`);
+        let formula = partes.join(' ');
+        if (aliquota.origem === 'zero') formula += ' (alíquota zero pela tabela oficial)';
+        if (aliquota.origem === 'fixa-oficial') formula += ' (alíquota fixa da tabela oficial)';
+        if (aliquota.origem === 'estimativa') formula += ' (alíquota ESTIMADA)';
+        if (aliquota.origem === 'informada') formula += ' (alíquota informada)';
+        if (tratamento.diferimentoPercentual !== null) {
+          formula += ` → calculado R$ ${fmt(r.valor.valorCalculado)}, diferido ${fmtPct(tratamento.diferimentoPercentual)} (R$ ${fmt(r.valor.valorDiferido)})`;
+        }
+        if (tratamento.base === 'metade') formula += ' · base reduzida a 50% pela tabela oficial';
+        memoriaCalculo.push({
+          itemDescricao: item.descricao,
+          tributo: nome,
+          baseCalculo: base.toNumber(),
+          aliquotaEfetivaPct: r.valor.aliquotaEfetivaPct,
+          valor: r.valor.valor,
+          formula,
+          fundamentacaoLegal: fundamentacao,
+        });
+      }
+    }
+
+    resultadoItem.totalTributos = somar([
+      resultadoItem.cbs.valor,
+      resultadoItem.ibsEstadual.valor,
+      resultadoItem.ibsMunicipal.valor,
+      resultadoItem.impostoSeletivo.valor,
+    ]).toNumber();
+    itens.push(resultadoItem);
+  });
+
+  const totalCbs = somar(itens.map((i) => i.cbs.valor));
+  const totalIbsUf = somar(itens.map((i) => i.ibsEstadual.valor));
+  const totalIbsMun = somar(itens.map((i) => i.ibsMunicipal.valor));
+  const totalIs = somar(itens.map((i) => i.impostoSeletivo.valor));
+  const totalTributos = somar([totalCbs, totalIbsUf, totalIbsMun, totalIs]);
+  const valorOperacao = somar(valoresItens);
+  const carga = valorOperacao.isZero()
+    ? Decimal.ZERO
+    : totalTributos.times(100).dividedBy(valorOperacao).round(2);
+
+  const ref = referencia('regime-regular');
   return {
     meta: {
-      engine: 'calculadora-rtc-regime-regular',
-      commitSha: 'f1eebd7',
-      versao: 'v1.4.2-rtc2026',
+      motor: 'Reimplementação em TypeScript das regras do Regime Regular',
+      aviso: AVISO_NAO_OFICIAL,
+      referencia: {
+        repositorio: ref.repositorio,
+        tag: ref.tag,
+        commit: ref.commit,
+        conferidoEm: DATA_CONFERENCIA_REFERENCIAS,
+      },
       timestamp: new Date().toISOString(),
-      anoCompetencia: parsed.anoCompetencia,
-      politicaArredondamento: 'ABNT NBR 5891 (Half-Even · 2 casas decimais)',
+      politicaArredondamento: POLITICA_ARREDONDAMENTO,
+      anoCompetencia: ano,
+      origemAliquotas: resolvidas.origem,
+      fonteAliquotas: resolvidas.origem === 'oficial'
+        ? `${resolvidas.fonte}; classificações até ${FONTE_CATALOGO.ultimaMigracao}`
+        : resolvidas.fonte,
+      aliquotasNominais: nominais,
+      avisos,
     },
     resumo: {
-      valorBruto: valorBrutoTotal,
-      totalDescontos,
-      valorOperacao: valorOperacaoTotal,
-      cbs: {
-        aliquotaNominal: yearRule.aliquotaCbsReferencia,
-        reducaoAplicada:
-          yearRule.aliquotaCbsReferencia > 0
-            ? roundRate(1 - aliqEfetivaCbsTotal / yearRule.aliquotaCbsReferencia)
-            : 0,
-        aliquota: aliqEfetivaCbsTotal,
-        valor: somaCbs,
-      },
-      ibsEstadual: {
-        aliquotaNominal: yearRule.aliquotaIbsEstadualReferencia,
-        reducaoAplicada:
-          yearRule.aliquotaIbsEstadualReferencia > 0
-            ? roundRate(1 - aliqEfetivaIbsUfTotal / yearRule.aliquotaIbsEstadualReferencia)
-            : 0,
-        aliquota: aliqEfetivaIbsUfTotal,
-        valor: somaIbsUf,
-      },
-      ibsMunicipal: {
-        aliquotaNominal: yearRule.aliquotaIbsMunicipalReferencia,
-        reducaoAplicada:
-          yearRule.aliquotaIbsMunicipalReferencia > 0
-            ? roundRate(1 - aliqEfetivaIbsMunTotal / yearRule.aliquotaIbsMunicipalReferencia)
-            : 0,
-        aliquota: aliqEfetivaIbsMunTotal,
-        valor: somaIbsMun,
-      },
-      impostoSeletivo: {
-        aliquotaNominal: aliqEfetivaIsTotal,
-        reducaoAplicada: 0,
-        aliquota: aliqEfetivaIsTotal,
-        valor: somaIs,
-      },
-      totalTributos,
-      valorTotalComTributos,
-      cargaEfetivaPercentual,
+      valorBruto: somar(brutos).toNumber(),
+      totalDescontos: somar(descontos).toNumber(),
+      valorOperacao: valorOperacao.toNumber(),
+      cbs: totalCbs.toNumber(),
+      ibsEstadual: totalIbsUf.toNumber(),
+      ibsMunicipal: totalIbsMun.toNumber(),
+      ibs: totalIbsUf.plus(totalIbsMun).toNumber(),
+      impostoSeletivo: totalIs.toNumber(),
+      totalTributos: totalTributos.toNumber(),
+      valorTotalComTributos: valorOperacao.plus(totalTributos).toNumber(),
+      cargaEfetivaPercentual: carga.toNumber(),
     },
-    itens: itensResultado,
+    itens,
     memoriaCalculo,
   };
-}
-
-export function searchClassTrib(query: string) {
-  const normalized = query.trim().toLowerCase();
-  if (!normalized) return CLASS_TRIB_CATALOG;
-  return CLASS_TRIB_CATALOG.filter(
-    (c) =>
-      c.codigo.toLowerCase().includes(normalized) ||
-      c.descricao.toLowerCase().includes(normalized) ||
-      c.ncmNbsExemplo.toLowerCase().includes(normalized) ||
-      c.categoria.toLowerCase().includes(normalized)
-  );
 }

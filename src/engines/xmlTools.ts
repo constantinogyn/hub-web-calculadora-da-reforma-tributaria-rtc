@@ -1,10 +1,37 @@
-import { roundHalfEven } from './regimeRegular';
-import type { DanfseMetadata, XmlValidationResponse, XmlValidationRuleResult } from './types';
+import { buscarClassificacao, FONTE_CATALOGO } from './classificacao';
+import { Decimal, arredondarValor } from './decimal';
+import { AVISO_NAO_OFICIAL } from './referencias';
+import {
+  NAO_INFORMADO,
+  type DanfseMetadata,
+  type XmlValidationResponse,
+  type XmlValidationRuleResult,
+} from './types';
+
+/**
+ * Leitura simples de XML fiscal por expressões regulares. Não valida o
+ * XML contra os esquemas (XSD) oficiais: confere apenas presença de
+ * campos, códigos de CST/cClassTrib na tabela oficial e a conta
+ * valor = base × alíquota ÷ 100.
+ */
+
+const MOTOR_XML = 'Validador simplificado do app (não usa os XSD nem as regras de rejeição oficiais)';
+const FONTE_TABELA = `Tabela de cClassTrib/CST da base oficial (${FONTE_CATALOGO.repositorio}, tag ${FONTE_CATALOGO.tag})`;
+
+function tagRegex(tagName: string, flags = 'i'): RegExp {
+  return new RegExp(
+    `<(?:[a-zA-Z0-9_]+:)?${tagName}\\b[^>]*>([\\s\\S]*?)<\\/(?:[a-zA-Z0-9_]+:)?${tagName}>`,
+    flags
+  );
+}
 
 function extractTag(xml: string, tagName: string): string | undefined {
-  const regex = new RegExp(`<(?:[a-zA-Z0-9_]+:)?${tagName}\\b[^>]*>([\\s\\S]*?)<\\/(?:[a-zA-Z0-9_]+:)?${tagName}>`, 'i');
-  const match = xml.match(regex);
+  const match = xml.match(tagRegex(tagName));
   return match ? match[1].trim() : undefined;
+}
+
+function extractAllTags(xml: string, tagName: string): string[] {
+  return [...xml.matchAll(tagRegex(tagName, 'gi'))].map((m) => m[1].trim());
 }
 
 function extractScopedTag(xml: string, scopeTag: string, tagName: string): string | undefined {
@@ -13,255 +40,85 @@ function extractScopedTag(xml: string, scopeTag: string, tagName: string): strin
   return extractTag(scopeContent, tagName);
 }
 
-function parseNumeric(raw: string | undefined, fallback = 0): number {
-  if (!raw) return fallback;
+/** Número decimal exato a partir do texto do XML (aceita vírgula). */
+function parseDecimal(raw: string | undefined): Decimal | null {
+  if (raw === undefined) return null;
   const cleaned = raw.replace(/\s/g, '').replace(',', '.');
-  const parsed = Number.parseFloat(cleaned);
-  return Number.isFinite(parsed) ? parsed : fallback;
+  try {
+    return Decimal.of(cleaned);
+  } catch {
+    return null;
+  }
 }
 
-export function validarXmlRtc(xmlInput: string): XmlValidationResponse {
-  const xml = xmlInput.trim();
-  const regras: XmlValidationRuleResult[] = [];
+function parseNumber(raw: string | undefined): number | null {
+  const d = parseDecimal(raw);
+  return d === null ? null : d.toNumber();
+}
 
-  if (!xml || !xml.startsWith('<')) {
+function brl(valor: Decimal): string {
+  return `R$ ${valor.toFixed(2)}`;
+}
+
+function conferirValor(
+  codigo: string,
+  campo: string,
+  nome: string,
+  vBC: Decimal | null,
+  aliquota: Decimal | null,
+  valor: Decimal | null,
+  fundamentacaoLegal: string,
+  ausente: 'erro' | 'alerta'
+): XmlValidationRuleResult {
+  if (vBC === null || aliquota === null || valor === null) {
     return {
-      meta: {
-        engine: 'calculadora-rtc-regime-regular',
-        commitSha: 'f1eebd7',
-        timestamp: new Date().toISOString(),
-      },
-      valido: false,
-      tipoDocumento: 'Desconhecido',
-      resumoContagem: { conformes: 0, alertas: 0, erros: 1 },
-      regras: [
-        {
-          codigo: 'XML-001',
-          campo: 'Estrutura Raiz',
-          status: 'erro',
-          mensagem: 'O conteúdo fornecido não é um documento XML bem-formado.',
-          fundamentacaoLegal: 'Manual de Orientação do Contribuinte — NT 2025.002 (RTC)',
-        },
-      ],
+      codigo,
+      campo,
+      status: ausente,
+      mensagem: `Base, alíquota ou valor de ${nome} não encontrados no XML.`,
+      valorEncontrado: 'Incompleto',
+      valorEsperado: `${campo} preenchidos`,
+      fundamentacaoLegal,
     };
   }
-
-  const isNfe = /<NFe\b|<infNFe\b/i.test(xml);
-  const isNfse = /<NFSe\b|<infNFSe\b/i.test(xml);
-  const tipoDocumento = isNfe
-    ? 'NF-e / NFC-e (Modelo 55/65 — Leiaute RTC)'
-    : isNfse
-      ? 'NFS-e Padrão Nacional (Leiaute RTC)'
-      : 'Documento Fiscal XML Genérico';
-
-  const idMatch = xml.match(/Id="(NFe|NFS)([0-9]{44,50})"/i);
-  const chaveAcesso = idMatch ? idMatch[2] : extractTag(xml, 'chNFe');
-
-  // Regra 1: Presença do grupo IBSCBS
-  const ibsCbsBlock = extractTag(xml, 'IBSCBS');
-  if (ibsCbsBlock) {
-    regras.push({
-      codigo: 'RTC-001',
-      campo: '<IBSCBS>',
+  const esperado = arredondarValor(vBC.times(aliquota).movePointLeft(2));
+  const diferenca = valor.minus(esperado);
+  const absDiferenca = diferenca.isNegative() ? Decimal.ZERO.minus(diferenca) : diferenca;
+  if (absDiferenca.isZero()) {
+    return {
+      codigo,
+      campo,
       status: 'conforme',
-      mensagem: 'Grupo de tributação da Reforma Tributária (<IBSCBS>) presente no documento.',
-      valorEncontrado: 'Presente',
-      valorEsperado: 'Obrigatório a partir de 2026',
-      fundamentacaoLegal: 'NT 2025.002 · LC 214/2025 Art. 343',
-    });
-  } else {
-    regras.push({
-      codigo: 'RTC-001',
-      campo: '<IBSCBS>',
-      status: 'erro',
-      mensagem: 'Grupo obrigatório <IBSCBS> não encontrado no XML do documento fiscal.',
-      valorEncontrado: 'Ausente',
-      valorEsperado: 'Grupo <IBSCBS> com CST, cClassTrib e bases',
-      fundamentacaoLegal: 'NT 2025.002 · LC 214/2025 Art. 343',
-    });
+      mensagem: `${nome}: valor confere com base × alíquota (arredondamento HALF_EVEN).`,
+      valorEncontrado: brl(valor),
+      valorEsperado: brl(esperado),
+      fundamentacaoLegal,
+    };
   }
+  return {
+    codigo,
+    campo,
+    status: absDiferenca.compare('0.01') <= 0 ? 'alerta' : 'erro',
+    mensagem:
+      absDiferenca.compare('0.01') <= 0
+        ? `${nome}: diferença de R$ 0,01 — pode ser outra regra de arredondamento.`
+        : `${nome}: divergência de ${brl(absDiferenca)} entre o valor do XML e base × alíquota.`,
+    valorEncontrado: brl(valor),
+    valorEsperado: brl(esperado),
+    fundamentacaoLegal,
+  };
+}
 
-  // Regra 2: CST e cClassTrib
-  const cst = extractTag(ibsCbsBlock ?? xml, 'CST');
-  const cClassTrib = extractTag(ibsCbsBlock ?? xml, 'cClassTrib');
-
-  if (cst && /^(000|200|410|510|620)$/.test(cst)) {
-    regras.push({
-      codigo: 'RTC-002',
-      campo: '<CST>',
-      status: 'conforme',
-      mensagem: `Código de Situação Tributária da RTC válido (${cst}).`,
-      valorEncontrado: cst,
-      valorEsperado: '000 | 200 | 410 | 510 | 620',
-      fundamentacaoLegal: 'Tabela CST-IBS/CBS — Portaria Cotec nº 342/2026',
-    });
-  } else {
-    regras.push({
-      codigo: 'RTC-002',
-      campo: '<CST>',
-      status: 'erro',
-      mensagem: 'Tag <CST> ausente ou com código fora da tabela oficial da RTC.',
-      valorEncontrado: cst ?? 'Ausente',
-      valorEsperado: 'Código de 3 dígitos (ex.: 000, 200, 410)',
-      fundamentacaoLegal: 'Tabela CST-IBS/CBS — Portaria Cotec nº 342/2026',
-    });
-  }
-
-  if (cClassTrib && /^[0-9]{6}$/.test(cClassTrib)) {
-    regras.push({
-      codigo: 'RTC-003',
-      campo: '<cClassTrib>',
-      status: 'conforme',
-      mensagem: `Classificação Tributária (${cClassTrib}) aderente ao esquema de 6 dígitos.`,
-      valorEncontrado: cClassTrib,
-      valorEsperado: '6 dígitos numéricos',
-      fundamentacaoLegal: 'Tabela cClassTrib (calculadora-pro.db)',
-    });
-  } else {
-    regras.push({
-      codigo: 'RTC-003',
-      campo: '<cClassTrib>',
-      status: 'erro',
-      mensagem: 'Código <cClassTrib> ausente ou inválido (esperado 6 dígitos numéricos).',
-      valorEncontrado: cClassTrib ?? 'Ausente',
-      valorEsperado: '6 dígitos (ex.: 000001, 200028)',
-      fundamentacaoLegal: 'Tabela cClassTrib (calculadora-pro.db)',
-    });
-  }
-
-  // Regra 3: Conferência matemática de Base x Alíquota = Valor de CBS e IBS
-  const vBC = parseNumeric(extractTag(ibsCbsBlock ?? xml, 'vBC'), -1);
-  const pCBS = parseNumeric(extractTag(ibsCbsBlock ?? xml, 'pCBS'), -1);
-  const vCBS = parseNumeric(extractTag(ibsCbsBlock ?? xml, 'vCBS'), -1);
-
-  if (vBC >= 0 && pCBS >= 0 && vCBS >= 0) {
-    const esperadoCbs = roundHalfEven(vBC * (pCBS / 100));
-    const diff = Math.abs(esperadoCbs - vCBS);
-    if (diff <= 0.02) {
-      regras.push({
-        codigo: 'RTC-004',
-        campo: '<vCBS>',
-        status: 'conforme',
-        mensagem: 'Valor da CBS confere exatamente com a base de cálculo e alíquota informadas.',
-        valorEncontrado: `R$ ${vCBS.toFixed(2)}`,
-        valorEsperado: `R$ ${esperadoCbs.toFixed(2)}`,
-        fundamentacaoLegal: 'LC 214/2025 Art. 14 · Regra de Validação vCBS = vBC × pCBS',
-      });
-    } else {
-      regras.push({
-        codigo: 'RTC-004',
-        campo: '<vCBS>',
-        status: 'erro',
-        mensagem: `Divergência aritmética no cálculo da CBS (diferença de R$ ${diff.toFixed(2)}).`,
-        valorEncontrado: `R$ ${vCBS.toFixed(2)}`,
-        valorEsperado: `R$ ${esperadoCbs.toFixed(2)}`,
-        fundamentacaoLegal: 'NT 2025.002 · Rejeição por cálculo divergente de CBS',
-      });
-    }
-  } else {
-    regras.push({
-      codigo: 'RTC-004',
-      campo: '<vBC> / <pCBS> / <vCBS>',
-      status: 'erro',
-      mensagem: 'Campos obrigatórios de base, alíquota ou valor da CBS não informados.',
-      valorEncontrado: 'Incompleto',
-      valorEsperado: '<vBC>, <pCBS> e <vCBS> preenchidos',
-      fundamentacaoLegal: 'NT 2025.002 · Grupo gCBS',
-    });
-  }
-
-  const pIBSUF = parseNumeric(extractTag(ibsCbsBlock ?? xml, 'pIBSUF'), -1);
-  const vIBSUF = parseNumeric(extractTag(ibsCbsBlock ?? xml, 'vIBSUF'), -1);
-  const pIBSMun = parseNumeric(extractTag(ibsCbsBlock ?? xml, 'pIBSMun'), -1);
-  const vIBSMun = parseNumeric(extractTag(ibsCbsBlock ?? xml, 'vIBSMun'), -1);
-
-  if (vBC >= 0 && pIBSUF >= 0 && vIBSUF >= 0) {
-    const esperadoIbsUf = roundHalfEven(vBC * (pIBSUF / 100));
-    const diffUf = Math.abs(esperadoIbsUf - vIBSUF);
-    regras.push({
-      codigo: 'RTC-005',
-      campo: '<vIBSUF>',
-      status: diffUf <= 0.02 ? 'conforme' : 'erro',
-      mensagem:
-        diffUf <= 0.02
-          ? 'Valor do IBS Estadual validado sem divergências.'
-          : `Divergência no IBS Estadual: encontrado R$ ${vIBSUF.toFixed(2)}, esperado R$ ${esperadoIbsUf.toFixed(2)}.`,
-      valorEncontrado: `R$ ${vIBSUF.toFixed(2)}`,
-      valorEsperado: `R$ ${esperadoIbsUf.toFixed(2)}`,
-      fundamentacaoLegal: 'LC 214/2025 Art. 15 · Grupo gIBSUF',
-    });
-  } else {
-    regras.push({
-      codigo: 'RTC-005',
-      campo: '<pIBSUF> / <vIBSUF>',
-      status: 'alerta',
-      mensagem: 'Grupo de IBS Estadual ausente ou não destacado neste documento.',
-      valorEncontrado: 'Ausente',
-      valorEsperado: '<pIBSUF> e <vIBSUF>',
-      fundamentacaoLegal: 'NT 2025.002 · Grupo gIBSUF',
-    });
-  }
-
-  if (vBC >= 0 && pIBSMun >= 0 && vIBSMun >= 0) {
-    const esperadoIbsMun = roundHalfEven(vBC * (pIBSMun / 100));
-    const diffMun = Math.abs(esperadoIbsMun - vIBSMun);
-    regras.push({
-      codigo: 'RTC-006',
-      campo: '<vIBSMun>',
-      status: diffMun <= 0.02 ? 'conforme' : 'erro',
-      mensagem:
-        diffMun <= 0.02
-          ? 'Valor do IBS Municipal validado sem divergências.'
-          : `Divergência no IBS Municipal: encontrado R$ ${vIBSMun.toFixed(2)}, esperado R$ ${esperadoIbsMun.toFixed(2)}.`,
-      valorEncontrado: `R$ ${vIBSMun.toFixed(2)}`,
-      valorEsperado: `R$ ${esperadoIbsMun.toFixed(2)}`,
-      fundamentacaoLegal: 'LC 214/2025 Art. 15 · Grupo gIBSMun',
-    });
-  } else {
-    regras.push({
-      codigo: 'RTC-006',
-      campo: '<pIBSMun> / <vIBSMun>',
-      status: 'alerta',
-      mensagem: 'Grupo de IBS Municipal ausente ou não destacado.',
-      valorEncontrado: 'Ausente',
-      valorEsperado: '<pIBSMun> e <vIBSMun>',
-      fundamentacaoLegal: 'NT 2025.002 · Grupo gIBSMun',
-    });
-  }
-
-  const cMunFGIBS = extractTag(xml, 'cMunFGIBS') ?? extractTag(xml, 'cLocPrestacao');
-  if (cMunFGIBS && /^[0-9]{7}$/.test(cMunFGIBS)) {
-    regras.push({
-      codigo: 'RTC-007',
-      campo: '<cMunFGIBS>',
-      status: 'conforme',
-      mensagem: `Código IBGE do município de consumo/destino válido (${cMunFGIBS}).`,
-      valorEncontrado: cMunFGIBS,
-      valorEsperado: '7 dígitos IBGE',
-      fundamentacaoLegal: 'LC 214/2025 Art. 11 (Local da Operação)',
-    });
-  } else {
-    regras.push({
-      codigo: 'RTC-007',
-      campo: '<cMunFGIBS>',
-      status: 'alerta',
-      mensagem: 'Código IBGE do município de destino não identificado; recomenda-se preenchimento explícito.',
-      valorEncontrado: cMunFGIBS ?? 'Ausente',
-      valorEsperado: 'Código IBGE de 7 dígitos',
-      fundamentacaoLegal: 'LC 214/2025 Art. 11 (Princípio do Destino)',
-    });
-  }
-
+function resposta(
+  regras: XmlValidationRuleResult[],
+  tipoDocumento: string,
+  chaveAcesso?: string
+): XmlValidationResponse {
   const conformes = regras.filter((r) => r.status === 'conforme').length;
   const alertas = regras.filter((r) => r.status === 'alerta').length;
   const erros = regras.filter((r) => r.status === 'erro').length;
-
   return {
-    meta: {
-      engine: 'calculadora-rtc-regime-regular',
-      commitSha: 'f1eebd7',
-      timestamp: new Date().toISOString(),
-    },
+    meta: { motor: MOTOR_XML, aviso: AVISO_NAO_OFICIAL, timestamp: new Date().toISOString() },
     valido: erros === 0,
     tipoDocumento,
     chaveAcesso,
@@ -270,12 +127,194 @@ export function validarXmlRtc(xmlInput: string): XmlValidationResponse {
   };
 }
 
+export function validarXmlRtc(xmlInput: string): XmlValidationResponse {
+  const xml = xmlInput.trim();
+  const regras: XmlValidationRuleResult[] = [];
+
+  if (!xml || !xml.startsWith('<')) {
+    return resposta(
+      [
+        {
+          codigo: 'XML-001',
+          campo: 'Estrutura raiz',
+          status: 'erro',
+          mensagem: 'O conteúdo fornecido não parece ser um documento XML.',
+          fundamentacaoLegal: 'Verificação básica do app',
+        },
+      ],
+      'Desconhecido'
+    );
+  }
+
+  const isNfe = /<NFe\b|<infNFe\b/i.test(xml);
+  const isNfse = /<NFSe\b|<infNFSe\b/i.test(xml);
+  const tipoDocumento = isNfe
+    ? 'NF-e / NFC-e (grupo IBSCBS)'
+    : isNfse
+      ? 'NFS-e padrão nacional (grupo IBSCBS)'
+      : 'Documento XML genérico';
+
+  const idMatch = xml.match(/Id="(NFe|NFS)([0-9]{44,50})"/i);
+  const chaveAcesso = idMatch ? idMatch[2] : extractTag(xml, 'chNFe');
+
+  // Regra 1: grupo IBSCBS
+  const blocos = extractAllTags(xml, 'IBSCBS');
+  regras.push(
+    blocos.length > 0
+      ? {
+          codigo: 'RTC-001',
+          campo: '<IBSCBS>',
+          status: 'conforme',
+          mensagem: 'Grupo <IBSCBS> presente no documento.',
+          valorEncontrado: 'Presente',
+          fundamentacaoLegal: 'Leiaute RTC dos documentos fiscais eletrônicos',
+        }
+      : {
+          codigo: 'RTC-001',
+          campo: '<IBSCBS>',
+          status: 'erro',
+          mensagem: 'Grupo <IBSCBS> não encontrado no XML.',
+          valorEncontrado: 'Ausente',
+          valorEsperado: 'Grupo <IBSCBS> com CST, cClassTrib e valores',
+          fundamentacaoLegal: 'Leiaute RTC dos documentos fiscais eletrônicos',
+        }
+  );
+
+  // Regra 2 e 3: CST e cClassTrib (procurados dentro de IBSCBS, para não pegar o CST do ICMS)
+  const blocoClassificacao = blocos.find((b) => /<(?:\w+:)?cClassTrib\b/i.test(b)) ?? '';
+  const cst = extractTag(blocoClassificacao, 'CST');
+  const cClassTrib = extractTag(blocoClassificacao, 'cClassTrib');
+  const classificacao = cClassTrib ? buscarClassificacao(cClassTrib) : undefined;
+
+  if (!cClassTrib) {
+    regras.push({
+      codigo: 'RTC-003',
+      campo: '<cClassTrib>',
+      status: 'erro',
+      mensagem: 'cClassTrib não encontrado no grupo IBSCBS.',
+      valorEncontrado: 'Ausente',
+      valorEsperado: 'Código de 6 dígitos da tabela oficial',
+      fundamentacaoLegal: FONTE_TABELA,
+    });
+  } else if (!classificacao) {
+    regras.push({
+      codigo: 'RTC-003',
+      campo: '<cClassTrib>',
+      status: 'erro',
+      mensagem: `cClassTrib ${cClassTrib} não existe na tabela oficial.`,
+      valorEncontrado: cClassTrib,
+      valorEsperado: 'Código da tabela oficial',
+      fundamentacaoLegal: FONTE_TABELA,
+    });
+  } else {
+    regras.push({
+      codigo: 'RTC-003',
+      campo: '<cClassTrib>',
+      status: 'conforme',
+      mensagem: `cClassTrib ${cClassTrib} encontrado: ${classificacao.descricao}`,
+      valorEncontrado: cClassTrib,
+      fundamentacaoLegal: FONTE_TABELA,
+    });
+  }
+
+  if (!cst) {
+    regras.push({
+      codigo: 'RTC-002',
+      campo: '<CST>',
+      status: 'erro',
+      mensagem: 'CST de IBS/CBS não encontrado no grupo IBSCBS.',
+      valorEncontrado: 'Ausente',
+      valorEsperado: classificacao ? classificacao.cst : 'Código de 3 dígitos',
+      fundamentacaoLegal: FONTE_TABELA,
+    });
+  } else if (classificacao && classificacao.cst !== cst) {
+    regras.push({
+      codigo: 'RTC-002',
+      campo: '<CST>',
+      status: 'erro',
+      mensagem: `CST ${cst} não corresponde ao cClassTrib ${cClassTrib}; pela tabela oficial o CST é ${classificacao.cst} (${classificacao.cstDescricao}).`,
+      valorEncontrado: cst,
+      valorEsperado: classificacao.cst,
+      fundamentacaoLegal: FONTE_TABELA,
+    });
+  } else if (!classificacao && !/^\d{3}$/.test(cst)) {
+    regras.push({
+      codigo: 'RTC-002',
+      campo: '<CST>',
+      status: 'erro',
+      mensagem: `CST "${cst}" inválido (esperado código de 3 dígitos).`,
+      valorEncontrado: cst,
+      fundamentacaoLegal: FONTE_TABELA,
+    });
+  } else {
+    regras.push({
+      codigo: 'RTC-002',
+      campo: '<CST>',
+      status: classificacao ? 'conforme' : 'alerta',
+      mensagem: classificacao
+        ? `CST ${cst} coerente com o cClassTrib ${cClassTrib}.`
+        : `CST ${cst} não pôde ser conferido (cClassTrib ausente ou inválido).`,
+      valorEncontrado: cst,
+      fundamentacaoLegal: FONTE_TABELA,
+    });
+  }
+
+  // Regras 4 a 6: conta valor = base × alíquota ÷ 100
+  const blocoValores = blocos.find((b) => /<(?:\w+:)?vBC\b/i.test(b)) ?? '';
+  const vBC = parseDecimal(extractTag(blocoValores, 'vBC'));
+  regras.push(
+    conferirValor('RTC-004', '<vBC> / <pCBS> / <vCBS>', 'CBS', vBC,
+      parseDecimal(extractTag(blocoValores, 'pCBS')), parseDecimal(extractTag(blocoValores, 'vCBS')),
+      'Valor = base × alíquota ÷ 100, arredondado a 2 casas', 'erro')
+  );
+  regras.push(
+    conferirValor('RTC-005', '<pIBSUF> / <vIBSUF>', 'IBS estadual', vBC,
+      parseDecimal(extractTag(blocoValores, 'pIBSUF')), parseDecimal(extractTag(blocoValores, 'vIBSUF')),
+      'Valor = base × alíquota ÷ 100, arredondado a 2 casas', 'alerta')
+  );
+  regras.push(
+    conferirValor('RTC-006', '<pIBSMun> / <vIBSMun>', 'IBS municipal', vBC,
+      parseDecimal(extractTag(blocoValores, 'pIBSMun')), parseDecimal(extractTag(blocoValores, 'vIBSMun')),
+      'Valor = base × alíquota ÷ 100, arredondado a 2 casas', 'alerta')
+  );
+
+  const cMun =
+    extractTag(xml, 'cMunFGIBS') ?? extractTag(xml, 'cLocalidadeIncid') ?? extractTag(xml, 'cLocPrestacao');
+  regras.push(
+    cMun && /^[0-9]{7}$/.test(cMun)
+      ? {
+          codigo: 'RTC-007',
+          campo: '<cMunFGIBS>',
+          status: 'conforme',
+          mensagem: `Código IBGE do município informado (${cMun}).`,
+          valorEncontrado: cMun,
+          fundamentacaoLegal: 'Código IBGE de 7 dígitos',
+        }
+      : {
+          codigo: 'RTC-007',
+          campo: '<cMunFGIBS>',
+          status: 'alerta',
+          mensagem: 'Código IBGE do município de incidência não encontrado.',
+          valorEncontrado: cMun ?? 'Ausente',
+          valorEsperado: 'Código IBGE de 7 dígitos',
+          fundamentacaoLegal: 'Código IBGE de 7 dígitos',
+        }
+  );
+
+  return resposta(regras, tipoDocumento, chaveAcesso);
+}
+
 export interface DanfseParseResult {
   valido: boolean;
   erros: string[];
   metadata?: DanfseMetadata;
 }
 
+/**
+ * Lê os dados de uma NFS-e para montar o documento auxiliar. Campos que
+ * não existem no XML ficam como "Não informado" (texto) ou null (valores):
+ * o app não inventa dados.
+ */
 export function parseNfseXml(xmlInput: string): DanfseParseResult {
   const xml = xmlInput.trim();
   const erros: string[] = [];
@@ -283,130 +322,96 @@ export function parseNfseXml(xmlInput: string): DanfseParseResult {
   if (!xml || !xml.startsWith('<')) {
     return { valido: false, erros: ['Arquivo XML vazio ou com sintaxe inválida.'] };
   }
-
   if (!/<NFSe\b|<infNFSe\b|<CompNfse\b/i.test(xml)) {
     erros.push('Tag raiz de NFS-e (<NFSe> ou <infNFSe>) não encontrada.');
   }
 
-  const numeroNfse = extractTag(xml, 'nNFSe') ?? extractTag(xml, 'Numero') ?? '';
-  if (!numeroNfse) {
-    erros.push('Número da NFS-e (<nNFSe>) ausente no XML.');
-  }
+  const numeroNfse = extractTag(xml, 'nNFSe') ?? extractTag(xml, 'Numero');
+  if (!numeroNfse) erros.push('Número da NFS-e (<nNFSe>) ausente no XML.');
 
   const prestadorNome =
-    extractScopedTag(xml, 'emit', 'xNome') ??
-    extractScopedTag(xml, 'prest', 'xNome') ??
-    extractTag(xml, 'RazaoSocial') ??
-    '';
-  const prestadorCnpj =
-    extractScopedTag(xml, 'emit', 'CNPJ') ??
-    extractScopedTag(xml, 'prest', 'CNPJ') ??
-    '';
+    extractScopedTag(xml, 'emit', 'xNome') ?? extractScopedTag(xml, 'prest', 'xNome') ?? extractTag(xml, 'RazaoSocial');
+  if (!prestadorNome) erros.push('Nome do prestador (<emit>/<xNome>) ausente no XML.');
 
-  if (!prestadorNome) {
-    erros.push('Dados do prestador (<emit>/<xNome>) ausentes no XML.');
-  }
-
-  const tomadorNome =
-    extractScopedTag(xml, 'toma', 'xNome') ?? 'Tomador Não Identificado';
-  const tomadorDoc =
-    extractScopedTag(xml, 'toma', 'CNPJ') ??
-    extractScopedTag(xml, 'toma', 'CPF') ??
-    '00.000.000/0000-00';
-
-  const valorServicos = parseNumeric(
-    extractTag(xml, 'vServ') ?? extractTag(xml, 'ValorServicos'),
-    0
-  );
-  if (valorServicos <= 0) {
+  const valorServicos = parseNumber(extractTag(xml, 'vServ') ?? extractTag(xml, 'ValorServicos'));
+  if (valorServicos === null || valorServicos <= 0) {
     erros.push('Valor do serviço (<vServ>) ausente ou igual a zero.');
   }
 
-  if (erros.length > 0) {
-    return { valido: false, erros };
-  }
+  if (erros.length > 0) return { valido: false, erros };
 
-  const descontoIncondicionado = parseNumeric(extractTag(xml, 'vDescIncond'), 0);
-  const baseCalculo = parseNumeric(
-    extractTag(xml, 'vBC'),
-    roundHalfEven(Math.max(0, valorServicos - descontoIncondicionado))
-  );
-  const aliquotaIss = parseNumeric(extractTag(xml, 'pAliqAplic') ?? extractTag(xml, 'pISS'), 2.0);
-  const valorIss = parseNumeric(
-    extractTag(xml, 'vISSQN'),
-    roundHalfEven(baseCalculo * (aliquotaIss / 100))
-  );
+  const camposAusentes: string[] = [];
+  const texto = (valor: string | undefined, campo: string): string => {
+    if (valor && valor.trim()) return valor.trim();
+    camposAusentes.push(campo);
+    return NAO_INFORMADO;
+  };
+  const numero = (valor: string | undefined, campo: string): number | null => {
+    const n = parseNumber(valor);
+    if (n === null) camposAusentes.push(campo);
+    return n;
+  };
 
-  const aliquotaCbs = parseNumeric(extractTag(xml, 'pCBS'), 0.9);
-  const valorCbs = parseNumeric(
-    extractTag(xml, 'vCBS'),
-    roundHalfEven(baseCalculo * (aliquotaCbs / 100))
-  );
-  const pIbsUf = parseNumeric(extractTag(xml, 'pIBSUF'), 0.05);
-  const pIbsMun = parseNumeric(extractTag(xml, 'pIBSMun'), 0.05);
-  const aliquotaIbs = roundHalfEven(pIbsUf + pIbsMun, 2);
-  const valorIbs = parseNumeric(
-    extractTag(xml, 'vIBS'),
-    roundHalfEven(
-      parseNumeric(extractTag(xml, 'vIBSUF'), baseCalculo * (pIbsUf / 100)) +
-        parseNumeric(extractTag(xml, 'vIBSMun'), baseCalculo * (pIbsMun / 100))
-    )
-  );
-
-  const valorLiquido = parseNumeric(
-    extractTag(xml, 'vLiq'),
-    roundHalfEven(valorServicos - descontoIncondicionado)
-  );
+  const ibscbs = extractAllTags(xml, 'IBSCBS').find((b) => /<(?:\w+:)?vCBS\b/i.test(b)) ?? xml;
+  const pIbsUf = parseDecimal(extractTag(ibscbs, 'pIBSUF'));
+  const pIbsMun = parseDecimal(extractTag(ibscbs, 'pIBSMun'));
+  const vIbsUf = parseDecimal(extractTag(ibscbs, 'vIBSUF'));
+  const vIbsMun = parseDecimal(extractTag(ibscbs, 'vIBSMun'));
+  const vIbsTotal =
+    parseDecimal(extractTag(ibscbs, 'vIBSTot')) ??
+    parseDecimal(extractTag(ibscbs, 'vIBS')) ??
+    (vIbsUf !== null && vIbsMun !== null ? vIbsUf.plus(vIbsMun) : null);
+  if (pIbsUf === null || pIbsMun === null) camposAusentes.push('Alíquota de IBS (pIBSUF/pIBSMun)');
+  if (vIbsTotal === null) camposAusentes.push('Valor do IBS');
 
   const idMatch = xml.match(/Id="NFS([0-9]{40,52})"/i);
-  const chaveAcesso =
-    idMatch?.[1] ?? '35503082212345678000199000000000048226118945120319';
+  const tomadorMun = extractScopedTag(xml, 'toma', 'xMun') ?? extractScopedTag(xml, 'toma', 'cMun');
 
   return {
     valido: true,
     erros: [],
     metadata: {
-      numeroNfse,
-      codigoVerificacao: extractTag(xml, 'cVerif') ?? 'RFB-RTC-9F42-B81C',
-      chaveAcesso,
-      dataEmissao: extractTag(xml, 'dhProc') ?? extractTag(xml, 'dhEmi') ?? '2026-11-23T15:40:00-03:00',
-      competencia: extractTag(xml, 'dCompet') ?? '2026-11',
-      municipioPrestacao: extractTag(xml, 'xLocPrestacao') ?? 'São Paulo / SP',
+      numeroNfse: numeroNfse ?? NAO_INFORMADO,
+      codigoVerificacao: texto(extractTag(xml, 'cVerif'), 'Código de verificação'),
+      chaveAcesso: texto(idMatch?.[1], 'Chave de acesso'),
+      dataEmissao: texto(extractTag(xml, 'dhProc') ?? extractTag(xml, 'dhEmi'), 'Data de emissão'),
+      competencia: texto(extractTag(xml, 'dCompet'), 'Competência'),
+      municipioPrestacao: texto(extractTag(xml, 'xLocPrestacao') ?? extractTag(xml, 'cLocPrestacao'), 'Município de prestação'),
       prestador: {
-        razaoSocial: prestadorNome,
-        cnpj: prestadorCnpj || '12.345.678/0001-99',
-        inscricaoMunicipal: extractScopedTag(xml, 'emit', 'IM') ?? '4.829.104-2',
-        municipioUf: extractTag(xml, 'xLocEmi') ?? 'São Paulo / SP',
+        razaoSocial: prestadorNome ?? NAO_INFORMADO,
+        cnpj: texto(extractScopedTag(xml, 'emit', 'CNPJ') ?? extractScopedTag(xml, 'prest', 'CNPJ') ?? extractScopedTag(xml, 'emit', 'CPF'), 'CNPJ do prestador'),
+        inscricaoMunicipal: texto(extractScopedTag(xml, 'emit', 'IM') ?? extractScopedTag(xml, 'prest', 'IM'), 'Inscrição municipal do prestador'),
+        municipioUf: texto(extractTag(xml, 'xLocEmi'), 'Município do prestador'),
       },
       tomador: {
-        razaoSocial: tomadorNome,
-        cpfCnpj: tomadorDoc,
-        municipioUf: extractScopedTag(xml, 'toma', 'xMun') ?? 'Brasília / DF',
-        email: extractScopedTag(xml, 'toma', 'email') ?? 'fiscal@tomador.com.br',
+        razaoSocial: texto(extractScopedTag(xml, 'toma', 'xNome'), 'Nome do tomador'),
+        cpfCnpj: texto(extractScopedTag(xml, 'toma', 'CNPJ') ?? extractScopedTag(xml, 'toma', 'CPF'), 'CPF/CNPJ do tomador'),
+        municipioUf: texto(tomadorMun, 'Município do tomador'),
+        email: texto(extractScopedTag(xml, 'toma', 'email'), 'E-mail do tomador'),
       },
       servico: {
-        codigoTributacaoNacional: extractTag(xml, 'cTribNac') ?? '01.07.01',
-        cClassTrib: extractTag(xml, 'cClassTrib') ?? '000002',
-        discriminacao:
-          extractTag(xml, 'xDescServ') ??
-          'Prestação de serviços de consultoria em tecnologia fiscal e adequação à Reforma Tributária (LC 214/2025).',
+        codigoTributacaoNacional: texto(extractTag(xml, 'cTribNac'), 'Código de tributação nacional'),
+        cClassTrib: texto(extractTag(xml, 'cClassTrib'), 'cClassTrib'),
+        discriminacao: texto(extractTag(xml, 'xDescServ'), 'Discriminação do serviço'),
       },
       valores: {
         valorServicos,
-        descontoIncondicionado,
-        baseCalculo,
-        aliquotaIss,
-        valorIss,
-        aliquotaCbs,
-        valorCbs,
-        aliquotaIbs,
-        valorIbs,
-        valorLiquido,
+        descontoIncondicionado: parseNumber(extractTag(xml, 'vDescIncond')),
+        baseCalculo: numero(extractScopedTag(xml, 'valores', 'vBC'), 'Base de cálculo do ISS'),
+        aliquotaIss: numero(extractTag(xml, 'pAliqAplic') ?? extractTag(xml, 'pISS'), 'Alíquota do ISS'),
+        valorIss: numero(extractTag(xml, 'vISSQN'), 'Valor do ISS'),
+        aliquotaCbs: numero(extractTag(ibscbs, 'pCBS'), 'Alíquota da CBS'),
+        valorCbs: numero(extractTag(ibscbs, 'vCBS'), 'Valor da CBS'),
+        aliquotaIbs: pIbsUf !== null && pIbsMun !== null ? pIbsUf.plus(pIbsMun).toNumber() : null,
+        valorIbs: vIbsTotal === null ? null : vIbsTotal.toNumber(),
+        valorLiquido: numero(extractTag(xml, 'vLiq'), 'Valor líquido'),
       },
+      camposAusentes,
     },
   };
 }
 
+/** Exemplos FICTÍCIOS (empresas e números inventados), com as alíquotas de 2026 da base oficial. */
 export const SAMPLE_NFE_RTC_VALID = `<?xml version="1.0" encoding="UTF-8"?>
 <NFe xmlns="http://www.portalfiscal.inf.br/nfe">
   <infNFe Id="NFe35261112345678000199550010000048211234567890" versao="4.00">
@@ -430,12 +435,12 @@ export const SAMPLE_NFE_RTC_VALID = `<?xml version="1.0" encoding="UTF-8"?>
           <gIBSCBS>
             <vBC>10000.00</vBC>
             <gIBSUF>
-              <pIBSUF>0.05</pIBSUF>
-              <vIBSUF>5.00</vIBSUF>
+              <pIBSUF>0.10</pIBSUF>
+              <vIBSUF>10.00</vIBSUF>
             </gIBSUF>
             <gIBSMun>
-              <pIBSMun>0.05</pIBSMun>
-              <vIBSMun>5.00</vIBSMun>
+              <pIBSMun>0.00</pIBSMun>
+              <vIBSMun>0.00</vIBSMun>
             </gIBSMun>
             <gCBS>
               <pCBS>0.90</pCBS>
@@ -469,7 +474,7 @@ export const SAMPLE_NFE_RTC_INVALID = `<?xml version="1.0" encoding="UTF-8"?>
           <gIBSCBS>
             <vBC>15000.00</vBC>
             <gIBSUF>
-              <pIBSUF>0.05</pIBSUF>
+              <pIBSUF>0.10</pIBSUF>
               <vIBSUF>25.00</vIBSUF>
             </gIBSUF>
             <gCBS>
@@ -484,29 +489,28 @@ export const SAMPLE_NFE_RTC_INVALID = `<?xml version="1.0" encoding="UTF-8"?>
 </NFe>`;
 
 export const SAMPLE_NFSE_DANFSE_XML = `<?xml version="1.0" encoding="UTF-8"?>
-<NFSe xmlns="http://www.sped.fazenda.gov.br/nfse" versao="1.00">
+<NFSe xmlns="http://www.sped.fazenda.gov.br/nfse" versao="1.01">
   <infNFSe Id="NFS35503082212345678000199000000000048226118945120319">
     <xLocEmi>São Paulo / SP</xLocEmi>
     <xLocPrestacao>São Paulo / SP</xLocPrestacao>
     <nNFSe>20260000482</nNFSe>
-    <cVerif>RFB-RTC-9F42-B81C</cVerif>
-    <dCompet>2026-11</dCompet>
+    <cVerif>EXEMPLO01</cVerif>
+    <dCompet>2026-11-23</dCompet>
     <dhProc>2026-11-23T15:40:00-03:00</dhProc>
     <emit>
       <CNPJ>12.345.678/0001-99</CNPJ>
       <IM>4.829.104-2</IM>
-      <xNome>VERITAS CONSULTORIA TRIBUTARIA E SISTEMAS LTDA</xNome>
+      <xNome>EMPRESA EXEMPLO DE CONSULTORIA LTDA</xNome>
     </emit>
     <toma>
       <CNPJ>45.987.654/0001-12</CNPJ>
-      <xNome>INDUSTRIA METALURGICA PLANALTO S.A.</xNome>
+      <xNome>TOMADOR EXEMPLO S.A.</xNome>
       <xMun>Brasília / DF</xMun>
-      <email>fiscal@planaltometal.com.br</email>
+      <email>contato@exemplo.com.br</email>
     </toma>
     <serv>
-      <cTribNac>01.07.01</cTribNac>
-      <cClassTrib>000002</cClassTrib>
-      <xDescServ>Serviços especializados de arquitetura fiscal, parametrização de ERP para apuração de CBS/IBS (LC 214/2025) e homologação de documentos eletrônicos padrão nacional — Competência 11/2026.</xDescServ>
+      <cTribNac>010701</cTribNac>
+      <xDescServ>Serviços de consultoria (exemplo fictício para demonstração do app).</xDescServ>
     </serv>
     <valores>
       <vServ>18500.00</vServ>
@@ -514,13 +518,27 @@ export const SAMPLE_NFSE_DANFSE_XML = `<?xml version="1.0" encoding="UTF-8"?>
       <vBC>18000.00</vBC>
       <pAliqAplic>2.00</pAliqAplic>
       <vISSQN>360.00</vISSQN>
-      <pCBS>0.90</pCBS>
-      <vCBS>162.00</vCBS>
-      <pIBSUF>0.05</pIBSUF>
-      <vIBSUF>9.00</vIBSUF>
-      <pIBSMun>0.05</pIBSMun>
-      <vIBSMun>9.00</vIBSMun>
       <vLiq>18000.00</vLiq>
     </valores>
+    <IBSCBS>
+      <cLocalidadeIncid>3550308</cLocalidadeIncid>
+      <CST>000</CST>
+      <cClassTrib>000001</cClassTrib>
+      <valores>
+        <vBC>18000.00</vBC>
+        <uf>
+          <pIBSUF>0.10</pIBSUF>
+          <vIBSUF>18.00</vIBSUF>
+        </uf>
+        <mun>
+          <pIBSMun>0.00</pIBSMun>
+          <vIBSMun>0.00</vIBSMun>
+        </mun>
+        <fed>
+          <pCBS>0.90</pCBS>
+          <vCBS>162.00</vCBS>
+        </fed>
+      </valores>
+    </IBSCBS>
   </infNFSe>
 </NFSe>`;
