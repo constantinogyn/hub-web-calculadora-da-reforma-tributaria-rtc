@@ -3,6 +3,7 @@ import { UF_LIST } from '../../engines/localidades';
 import type { CompetencyYear, RegimeRegularRequest } from '../../engines/types';
 import { CARD_CLASS, INPUT_CLASS, INPUT_MONO_CLASS, LABEL_CLASS } from '../shared/ui';
 import { AliquotasAnoPanel } from './AliquotasAnoPanel';
+import { Ajuda } from '../shared/Ajuda';
 
 interface OperacaoFormProps {
   form: RegimeRegularRequest;
@@ -23,7 +24,8 @@ export function OperacaoForm({ form, setForm }: OperacaoFormProps) {
       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <div>
           <label htmlFor="rr-data" className={LABEL_CLASS}>
-            Data do Fato Gerador
+            Data da operação (fato gerador)
+            <Ajuda termo="fatoGerador" />
           </label>
           <input
             id="rr-data"

@@ -134,7 +134,7 @@ export function SimplesNacionalView({ competencyYear, initialPayload, onSaveSimu
             type="button"
             onClick={salvar}
             disabled={!valido}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#059669] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#047857] disabled:opacity-50 whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#008A34] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#006F2A] disabled:opacity-50 whitespace-nowrap"
           >
             {salvo ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <BookmarkPlus className="h-3.5 w-3.5" aria-hidden="true" />}
             {salvo ? 'Salvo' : 'Salvar Simulação'}

@@ -58,94 +58,94 @@ export function OverviewView({
     {
       id: 'regime-regular',
       route: 'regime-regular' as ModuleRoute,
-      title: 'Regime Regular',
-      subtitle: 'CBS, IBS e Imposto Seletivo (IS)',
+      title: 'Calcular os impostos de uma venda',
+      subtitle: 'Regime Regular · CBS, IBS e Imposto Seletivo',
       description:
-        'Simulação por item com busca de cClassTrib na tabela oficial, reduções da LC 214/2025 e memória de cálculo. Regras reimplementadas a partir do motor oficial.',
+        'Informe o produto ou serviço, a classificação tributária (cClassTrib) e o valor. O app mostra quanto vai de CBS, IBS e IS e explica a conta passo a passo.',
       repo: 'ReceitaFederal/calculadora-rtc-regime-regular',
-      cta: 'Abrir Calculadora',
+      cta: 'Calcular uma venda',
       icon: Calculator,
-      iconBg: 'bg-blue-50 text-[#2563EB] dark:bg-blue-950/60 dark:text-[#60A5FA]',
+      iconBg: 'bg-blue-50 text-[#002776] dark:bg-blue-950/60 dark:text-[#8DB4F5]',
       ctaClass:
-        'bg-[#1E3A8A] text-white hover:bg-[#1E40AF] dark:bg-[#2563EB] dark:hover:bg-[#3B82F6]',
+        'bg-[#002776] text-white hover:bg-[#00379E] dark:bg-[#0B4FB3] dark:hover:bg-[#3E7BE0]',
     },
     {
       id: 'simples-nacional',
       route: 'simples-nacional' as ModuleRoute,
-      title: 'Simples Nacional',
-      subtitle: 'Apuração DAS vs. Recolhimento por Fora',
+      title: 'Minha empresa é do Simples',
+      subtitle: 'Simples Nacional · DAS ou CBS/IBS por fora',
       description:
-        'Estimativa por Anexo (I a V) e RBT12, comparando CBS/IBS dentro do DAS com o recolhimento por fora. Metodologia própria do app.',
+        'Informe o anexo, o faturamento dos últimos 12 meses (RBT12) e o valor da nota. Compare recolher CBS e IBS dentro do DAS ou por fora, e o crédito do seu cliente.',
       repo: 'ReceitaFederal/calculadora-rtc-simples-nacional',
-      cta: 'Simular Simples',
+      cta: 'Simular o Simples',
       icon: Building2,
-      iconBg: 'bg-emerald-50 text-[#059669] dark:bg-emerald-950/60 dark:text-[#34D399]',
+      iconBg: 'bg-emerald-50 text-[#008A34] dark:bg-emerald-950/60 dark:text-[#4FD488]',
       ctaClass:
-        'bg-[#059669] text-white hover:bg-[#047857] dark:bg-[#059669] dark:hover:bg-[#10B981]',
+        'bg-[#008A34] text-white hover:bg-[#006F2A] dark:bg-[#008A34] dark:hover:bg-[#00A83F]',
     },
     {
       id: 'gerador-danfse',
       route: 'danfse' as ModuleRoute,
-      title: 'Gerador de DANFSe',
-      subtitle: 'Conversão XML de NFS-e em PDF',
+      title: 'Tenho o XML de uma NFS-e',
+      subtitle: 'Ler a nota e gerar um resumo em PDF',
       description:
-        'Leitura de XML de NFS-e com conferência de CST/cClassTrib e de valores, e PDF auxiliar simplificado (não é o leiaute oficial).',
+        'Envie ou cole o XML da nota de serviço. O app confere CST, cClassTrib e valores de CBS/IBS e gera um PDF auxiliar simplificado (não é a DANFSe oficial).',
       repo: 'ReceitaFederal/calculadora-rtc-gerador-danfse',
-      cta: 'Gerar DANFSe',
+      cta: 'Abrir o XML',
       icon: FileText,
-      iconBg: 'bg-violet-50 text-[#7C3AED] dark:bg-violet-950/60 dark:text-[#A78BFA]',
+      iconBg: 'bg-yellow-100 text-[#715600] dark:bg-yellow-950/60 dark:text-[#FFDF00]',
       ctaClass:
-        'bg-[#7C3AED] text-white hover:bg-[#6D28D9] dark:bg-[#7C3AED] dark:hover:bg-[#8B5CF6]',
+        'bg-[#FFDF00] text-[#002776] hover:bg-[#F2D200] dark:bg-[#FFDF00] dark:text-[#002776] dark:hover:bg-[#FFE94D]',
     },
   ];
 
   return (
     <div className="space-y-8">
-      {/* Header de Boas-Vindas */}
-      <section className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-6 dark:border-slate-800 md:flex-row md:items-end">
-        <div className="max-w-2xl space-y-2">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+      {/* Boas-vindas */}
+      <section className="relative overflow-hidden rounded-2xl bg-[#002776] px-6 py-8 text-white sm:px-8 dark:bg-[#0D1B36]">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rotate-45 rounded-3xl bg-[#FFDF00]/15" />
+        <div aria-hidden="true" className="pointer-events-none absolute -right-6 -top-24 h-48 w-48 rounded-full bg-[#009C3B]/35" />
+        <div className="relative max-w-3xl space-y-3">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#FFDF00]">
             Reforma Tributária do Consumo · EC 132/2023 · LC 214/2025
           </p>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
-            Simulador RTC
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+            Simule CBS, IBS e Imposto Seletivo de forma simples
           </h1>
-          <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-            Simule CBS, IBS e Imposto Seletivo, compare o recolhimento no Simples Nacional e
-            confira XML de NFS-e. Os dados de referência vêm dos repositórios abertos da Receita
-            Federal. {AVISO_NAO_OFICIAL}
+          <p className="text-sm leading-relaxed text-blue-50/90">
+            Escolha abaixo o que você quer fazer. Todo resultado mostra a conta passo a passo e
+            avisa quando um número é estimativa. {AVISO_NAO_OFICIAL}
           </p>
         </div>
-
-        <div className="flex shrink-0 flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={() => onNavigate('regime-regular')}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#1E3A8A] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#1E40AF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] whitespace-nowrap shrink-0"
-          >
-            Novo Cálculo RTC
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('danfse')}
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A] dark:border-slate-700 dark:bg-[#111827] dark:text-slate-100 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
-          >
-            Gerar DANFSe
-          </button>
-        </div>
+        <ol className="relative mt-6 grid gap-3 text-sm sm:grid-cols-3">
+          {[
+            ['1', 'Escolha o ano da operação', 'No topo da tela. Só 2026 tem alíquotas oficiais.'],
+            ['2', 'Preencha os dados', 'Passe o mouse no "?" para entender cada termo.'],
+            ['3', 'Veja o resultado e a conta', 'Exporte em CSV/JSON ou salve a simulação.'],
+          ].map(([n, titulo, texto]) => (
+            <li key={n} className="flex gap-3 rounded-xl bg-white/8 p-3">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#FFDF00] text-sm font-bold text-[#002776]">
+                {n}
+              </span>
+              <span>
+                <span className="block font-semibold">{titulo}</span>
+                <span className="block text-xs text-blue-100/80">{texto}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
       </section>
 
       {/* Módulos do simulador */}
       <section aria-labelledby="heading-motores">
         <div className="mb-4 flex items-baseline justify-between gap-4">
           <h2 id="heading-motores" className="text-base font-semibold text-slate-900 dark:text-white">
-            Módulos do simulador
+            O que você quer fazer?
           </h2>
           <button
             type="button"
             onClick={() => onNavigate('auditoria')}
-            className="text-xs font-medium text-[#1E3A8A] hover:underline dark:text-[#60A5FA] whitespace-nowrap"
+            className="text-xs font-medium text-[#002776] hover:underline dark:text-[#8DB4F5] whitespace-nowrap"
           >
             Ver fontes e versões →
           </button>
@@ -161,7 +161,7 @@ export function OverviewView({
             return (
               <article
                 key={card.id}
-                className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-6 transition-colors hover:border-slate-300 dark:border-slate-800 dark:bg-[#111827] dark:hover:border-slate-700"
+                className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-6 transition-colors hover:border-slate-300 dark:border-slate-800 dark:bg-[#0D1B36] dark:hover:border-slate-700"
               >
                 <div>
                   <div className="flex items-start justify-between gap-3">
@@ -209,7 +209,7 @@ export function OverviewView({
                   <button
                     type="button"
                     onClick={() => onNavigate(card.route)}
-                    className={`mt-3 inline-flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A] ${card.ctaClass}`}
+                    className={`mt-3 inline-flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#002776] ${card.ctaClass}`}
                   >
                     {card.cta}
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -224,7 +224,7 @@ export function OverviewView({
       {/* Widget Interativo de Transição Tributária (2026–2033) */}
       <section
         aria-labelledby="heading-transicao"
-        className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#111827]"
+        className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#0D1B36]"
       >
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
@@ -238,7 +238,7 @@ export function OverviewView({
               Selecione um ano para ver as alíquotas usadas e sincronizar os simuladores. Só 2026 tem alíquotas oficiais.
             </p>
           </div>
-          <div className="font-mono text-xs font-semibold tabular-nums text-[#D97706] dark:text-[#FBBF24]">
+          <div className="font-mono text-xs font-semibold tabular-nums text-[#9A7200] dark:text-[#FFDF00]">
             Competência ativa: {competencyYear} · Redução de ICMS/ISS: {activeTransition.reducaoIcmsIssPercentual}%
           </div>
         </div>
@@ -247,7 +247,7 @@ export function OverviewView({
         <div className="mt-5">
           <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
             <div
-              className="h-full rounded-full bg-[#1E3A8A] transition-all duration-200 dark:bg-[#3B82F6]"
+              className="h-full rounded-full bg-[#002776] transition-all duration-200 dark:bg-[#3E7BE0]"
               style={{ width: `${Math.max(8, progressPercent)}%` }}
             />
           </div>
@@ -267,7 +267,7 @@ export function OverviewView({
                   aria-pressed={selected}
                   className={`rounded-lg border px-2 py-2 font-mono text-xs font-semibold tabular-nums transition-colors ${
                     selected
-                      ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white dark:border-[#3B82F6] dark:bg-[#3B82F6]'
+                      ? 'border-[#002776] bg-[#002776] text-white dark:border-[#3E7BE0] dark:bg-[#3E7BE0]'
                       : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-slate-700'
                   }`}
                 >
@@ -298,7 +298,7 @@ export function OverviewView({
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:col-span-6">
             <div className="border-t border-slate-200 pt-2.5 dark:border-slate-800">
               <div className="text-xs text-slate-500 dark:text-slate-400">CBS (Federal)</div>
-              <div className="mt-1 font-mono text-lg font-bold tabular-nums text-[#2563EB] dark:text-[#60A5FA]">
+              <div className="mt-1 font-mono text-lg font-bold tabular-nums text-[#0B4FB3] dark:text-[#8DB4F5]">
                 {formatPercentPoints(aliquotasAno.cbs)}
               </div>
             </div>
@@ -332,7 +332,7 @@ export function OverviewView({
       {/* Painel de Simulações Recentes (LocalStorage) */}
       <section
         aria-labelledby="heading-simulacoes"
-        className="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-[#111827]"
+        className="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-[#0D1B36]"
       >
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-6 py-4 dark:border-slate-800">
           <div className="flex items-center gap-2">
@@ -370,7 +370,7 @@ export function OverviewView({
             <button
               type="button"
               onClick={() => onNavigate('regime-regular')}
-              className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#1E3A8A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1E40AF] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB]"
+              className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#002776] px-4 py-2 text-xs font-semibold text-white hover:bg-[#00379E] dark:bg-[#3E7BE0] dark:hover:bg-[#0B4FB3]"
             >
               Iniciar primeira simulação
             </button>
@@ -400,8 +400,8 @@ export function OverviewView({
                       <span
                         className={
                           sim.tipo === 'Regime Regular'
-                            ? 'text-[#2563EB] dark:text-[#60A5FA]'
-                            : 'text-[#059669] dark:text-[#34D399]'
+                            ? 'text-[#0B4FB3] dark:text-[#8DB4F5]'
+                            : 'text-[#008A34] dark:text-[#4FD488]'
                         }
                       >
                         {sim.tipo}

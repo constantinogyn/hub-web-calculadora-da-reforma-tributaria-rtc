@@ -17,7 +17,7 @@ export function MemoriaCalculo({
 }: MemoriaCalculoProps) {
   const [aberto, setAberto] = useState(true);
   return (
-    <div className="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-[#111827]">
+    <div className="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-[#0D1B36]">
       <button
         type="button"
         aria-expanded={aberto}

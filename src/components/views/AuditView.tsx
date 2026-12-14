@@ -63,7 +63,7 @@ export function AuditView({ health, onRefreshHealth, atualizacoes }: AuditViewPr
       {/* Cabeçalho */}
       <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-5 dark:border-slate-800 sm:flex-row sm:items-end">
         <div>
-          <p className="font-mono text-xs text-[#D97706] dark:text-[#FBBF24]">
+          <p className="font-mono text-xs text-[#9A7200] dark:text-[#FFDF00]">
             Transparência · o que é oficial e o que é estimativa
           </p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
@@ -79,7 +79,7 @@ export function AuditView({ health, onRefreshHealth, atualizacoes }: AuditViewPr
           type="button"
           onClick={() => void handleAtualizar()}
           disabled={atualizando}
-          className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-[#1E3A8A] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#1E40AF] disabled:opacity-60 dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] whitespace-nowrap"
+          className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-[#002776] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#00379E] disabled:opacity-60 dark:bg-[#3E7BE0] dark:hover:bg-[#0B4FB3] whitespace-nowrap"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${atualizando ? 'animate-spin' : ''}`} aria-hidden="true" />
           {atualizando ? 'Rodando autotestes...' : 'Rodar autotestes'}
@@ -96,7 +96,7 @@ export function AuditView({ health, onRefreshHealth, atualizacoes }: AuditViewPr
       <section className={CARD_CLASS}>
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-6 py-4 dark:border-slate-800">
           <div className="flex items-center gap-2">
-            <FlaskConical className="h-4 w-4 text-[#1E3A8A] dark:text-[#60A5FA]" aria-hidden="true" />
+            <FlaskConical className="h-4 w-4 text-[#002776] dark:text-[#8DB4F5]" aria-hidden="true" />
             <h2 className="text-base font-semibold text-slate-900 dark:text-white">
               Autotestes do servidor
             </h2>
@@ -141,7 +141,7 @@ export function AuditView({ health, onRefreshHealth, atualizacoes }: AuditViewPr
       <section className={CARD_CLASS}>
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-6 py-4 dark:border-slate-800">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4 text-[#1E3A8A] dark:text-[#60A5FA]" aria-hidden="true" />
+            <ShieldCheck className="h-4 w-4 text-[#002776] dark:text-[#8DB4F5]" aria-hidden="true" />
             <h2 className="text-base font-semibold text-slate-900 dark:text-white">
               Repositórios oficiais usados como referência
             </h2>
@@ -187,7 +187,7 @@ export function AuditView({ health, onRefreshHealth, atualizacoes }: AuditViewPr
                       href={`${ref.url}/tree/${ref.commit}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 font-medium text-[#1E3A8A] hover:underline dark:text-[#60A5FA]"
+                      className="inline-flex items-center gap-1 font-medium text-[#002776] hover:underline dark:text-[#8DB4F5]"
                     >
                       Ver commit
                       <ExternalLink className="h-3 w-3" aria-hidden="true" />
@@ -204,7 +204,7 @@ export function AuditView({ health, onRefreshHealth, atualizacoes }: AuditViewPr
         {/* Dados embutidos */}
         <section className={`${CARD_CLASS} p-6`}>
           <div className="flex items-center gap-2">
-            <Database className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
+            <Database className="h-4 w-4 text-[#0B4FB3] dark:text-[#8DB4F5]" aria-hidden="true" />
             <h2 className="text-base font-semibold text-slate-900 dark:text-white">
               Dados oficiais embutidos no app
             </h2>
@@ -243,7 +243,7 @@ export function AuditView({ health, onRefreshHealth, atualizacoes }: AuditViewPr
         {/* O que é estimativa */}
         <section className={`${CARD_CLASS} p-6`}>
           <div className="flex items-center gap-2">
-            <AlertTriangle className="h-4 w-4 text-[#D97706] dark:text-[#FBBF24]" aria-hidden="true" />
+            <AlertTriangle className="h-4 w-4 text-[#9A7200] dark:text-[#FFDF00]" aria-hidden="true" />
             <h2 className="text-base font-semibold text-slate-900 dark:text-white">
               O que NÃO é oficial
             </h2>
@@ -269,7 +269,7 @@ export function AuditView({ health, onRefreshHealth, atualizacoes }: AuditViewPr
           </ul>
 
           <div className="mt-4 flex items-start gap-2 border-t border-slate-100 pt-4 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-300">
-            <Scale className="mt-0.5 h-4 w-4 shrink-0 text-[#059669] dark:text-[#34D399]" aria-hidden="true" />
+            <Scale className="mt-0.5 h-4 w-4 shrink-0 text-[#008A34] dark:text-[#4FD488]" aria-hidden="true" />
             <p>
               Os repositórios oficiais são publicados pela Receita Federal sob a Licença MIT. O aviso
               de copyright dos dados derivados está em{' '}
@@ -282,7 +282,7 @@ export function AuditView({ health, onRefreshHealth, atualizacoes }: AuditViewPr
               type="button"
               onClick={() => setMostrarJson((v) => !v)}
               aria-expanded={mostrarJson}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1E3A8A] hover:underline dark:text-[#60A5FA]"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#002776] hover:underline dark:text-[#8DB4F5]"
             >
               <FileCode2 className="h-3.5 w-3.5" aria-hidden="true" />
               {mostrarJson ? 'Ocultar resposta de /api/v1/health' : 'Ver resposta de /api/v1/health'}

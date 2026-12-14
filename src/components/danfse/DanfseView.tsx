@@ -11,7 +11,7 @@ const EXEMPLO: ArquivoXml = { id: 'sample-1', filename: 'NFSe-exemplo-ficticio.x
 
 const ABA = (ativa: boolean) =>
   `rounded-md px-3 py-1 text-xs font-semibold transition-colors whitespace-nowrap ${
-    ativa ? 'bg-white text-slate-900 shadow-xs dark:bg-[#111827] dark:text-white' : 'text-slate-600 dark:text-slate-300'
+    ativa ? 'bg-white text-slate-900 shadow-xs dark:bg-[#0D1B36] dark:text-white' : 'text-slate-600 dark:text-slate-300'
   }`;
 
 function lerArquivo(file: File): Promise<ArquivoXml> {
@@ -126,7 +126,7 @@ export function DanfseView() {
               type="button"
               onClick={() => void baixarPdf()}
               disabled={!parsed.valido || pdfLoading}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#7C3AED] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#6D28D9] disabled:opacity-50 whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#8A6A00] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#715600] disabled:opacity-50 whitespace-nowrap"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
               {pdfLoading ? 'Gerando PDF...' : 'Baixar PDF'}
@@ -155,7 +155,7 @@ export function DanfseView() {
           erroPdf={erroPdf}
         />
 
-        <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#111827] lg:col-span-6">
+        <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#0D1B36] lg:col-span-6">
           <div className="no-print flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
             <div role="tablist" aria-label="Modo de visualização" className="inline-flex items-center gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
               <button type="button" role="tab" aria-selected={modoPreview === 'a4'} onClick={() => setModoPreview('a4')} className={ABA(modoPreview === 'a4')}>
@@ -179,7 +179,7 @@ export function DanfseView() {
                 type="button"
                 onClick={() => void baixarPdf()}
                 disabled={!parsed.valido || pdfLoading}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#7C3AED] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#6D28D9] disabled:opacity-50 whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#8A6A00] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#715600] disabled:opacity-50 whitespace-nowrap"
               >
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 Baixar PDF
@@ -197,7 +197,7 @@ export function DanfseView() {
               <button
                 type="button"
                 onClick={carregarExemplo}
-                className="mt-4 rounded-lg bg-[#7C3AED] px-4 py-2 text-xs font-semibold text-white hover:bg-[#6D28D9]"
+                className="mt-4 rounded-lg bg-[#8A6A00] px-4 py-2 text-xs font-semibold text-white hover:bg-[#715600]"
               >
                 Carregar XML de Exemplo
               </button>

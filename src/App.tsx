@@ -115,7 +115,7 @@ export default function App() {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#F8FAFC] text-slate-900 dark:bg-[#0B1120] dark:text-slate-100">
+    <div className="flex min-h-screen bg-[#F8FAFC] text-slate-900 dark:bg-[#081329] dark:text-slate-100">
       <Sidebar
         activeRoute={activeRoute}
         onSelectRoute={setActiveRoute}
@@ -196,7 +196,7 @@ export default function App() {
           </Suspense>
         </main>
 
-        <footer className="no-print border-t border-slate-200 bg-white px-4 py-4 text-xs text-slate-500 dark:border-slate-800 dark:bg-[#111827] dark:text-slate-400 sm:px-6">
+        <footer className="no-print border-t border-slate-200 bg-white px-4 py-4 text-xs text-slate-500 dark:border-slate-800 dark:bg-[#0D1B36] dark:text-slate-400 sm:px-6">
           <div className="mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-2">
             <span>{AVISO_NAO_OFICIAL}</span>
             <button

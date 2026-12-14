@@ -1,5 +1,6 @@
 import { AlertTriangle, Calendar, CheckCircle2, Menu, Moon, Sun } from 'lucide-react';
 import { TRANSITION_YEARS } from '../../engines/transicao';
+import { Ajuda } from '../shared/Ajuda';
 import type { CompetencyYear, HealthResponse, ModuleRoute } from '../../engines/types';
 
 interface TopbarProps {
@@ -14,7 +15,7 @@ interface TopbarProps {
 }
 
 const ROUTE_LABELS: Record<ModuleRoute, string> = {
-  'visao-geral': 'Visão Geral',
+  'visao-geral': 'Início',
   'regime-regular': 'Regime Regular (CBS, IBS e IS)',
   'simples-nacional': 'Simples Nacional',
   danfse: 'Resumo da NFS-e (PDF não oficial)',
@@ -37,7 +38,13 @@ export function Topbar({
   const todosOk = health !== null && testesOk === totalTestes;
 
   return (
-    <header className="no-print sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-slate-200 bg-white/95 px-4 backdrop-blur-sm dark:border-slate-800 dark:bg-[#111827]/95 sm:px-6">
+    <header className="no-print sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-slate-200 bg-white/95 px-4 backdrop-blur-sm dark:border-slate-800 dark:bg-[#0D1B36]/95 sm:px-6">
+      {/* Faixa com as cores nacionais */}
+      <div aria-hidden="true" className="absolute inset-x-0 top-0 flex h-1">
+        <span className="flex-1 bg-[#009C3B]" />
+        <span className="flex-1 bg-[#FFDF00]" />
+        <span className="flex-1 bg-[#002776]" />
+      </div>
       <div className="flex min-w-0 items-center gap-3">
         <button
           type="button"
@@ -69,8 +76,9 @@ export function Topbar({
             htmlFor="global-competency-year"
             className="hidden text-xs font-medium text-slate-600 dark:text-slate-300 md:inline whitespace-nowrap"
           >
-            Competência
+            Ano da operação
           </label>
+          <span className="hidden md:inline-flex"><Ajuda termo="anoOperacao" /></span>
           <select
             id="global-competency-year"
             aria-label="Ano de Competência da Reforma Tributária"
@@ -90,7 +98,7 @@ export function Topbar({
         <button
           type="button"
           onClick={onOpenAudit}
-          className="hidden items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 md:inline-flex whitespace-nowrap shrink-0"
+          className="hidden items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#002776] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 md:inline-flex whitespace-nowrap shrink-0"
         >
           {todosOk ? (
             <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
@@ -107,7 +115,7 @@ export function Topbar({
           type="button"
           onClick={onToggleTheme}
           aria-label={theme === 'dark' ? 'Alternar para tema claro' : 'Alternar para tema escuro'}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#002776] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
         >
           {theme === 'dark' ? (
             <Sun className="h-4 w-4 text-amber-400" aria-hidden="true" />
