@@ -1,71 +1,18 @@
 import type { SavedSimulation } from '../engines/types';
 
-const SIMULATIONS_KEY = 'hub_rtc_simulacoes_v1';
+// v2: as simulações salvas pela versão anterior usavam regras e alíquotas
+// diferentes (por exemplo, IBS 2026 de 0,05% + 0,05%) e não são reaproveitadas.
+const SIMULATIONS_KEY = 'hub_rtc_simulacoes_v2';
 const THEME_KEY = 'hub_rtc_theme_v1';
-
-const SEED_SIMULATIONS: SavedSimulation[] = [
-  {
-    id: 'seed-reg-2026',
-    tipo: 'Regime Regular',
-    titulo: 'Servidor Rack 2U · SP → SP',
-    anoCompetencia: 2026,
-    valorOperacao: 10000,
-    totalTributos: 100,
-    cargaEfetivaPercentual: 1.0,
-    criadoEm: '2026-11-23T14:15:00.000Z',
-    payload: {
-      anoCompetencia: 2026,
-      dataFatoGerador: '2026-11-23',
-      tipoOperacao: 'venda',
-      ufOrigem: 'SP',
-      ufDestino: 'SP',
-      municipioDestino: 'São Paulo',
-      itens: [
-        {
-          id: 'item-1',
-          descricao: 'Servidor Rack Enterprise 2U',
-          ncmNbs: '8471.30.12',
-          cst: '000',
-          cClassTrib: '000001',
-          quantidade: 1,
-          valorUnitario: 10000,
-          desconto: 0,
-        },
-      ],
-    },
-  },
-  {
-    id: 'seed-sn-2027',
-    tipo: 'Simples Nacional',
-    titulo: 'Anexo III · RBT12 R$ 600k (Híbrido)',
-    anoCompetencia: 2027,
-    valorOperacao: 25000,
-    totalTributos: 3574.16,
-    cargaEfetivaPercentual: 14.3,
-    criadoEm: '2026-11-23T15:05:00.000Z',
-    payload: {
-      anoCompetencia: 2027,
-      anexo: 'III',
-      rbt12: 600000,
-      valorOperacao: 25000,
-      modalidade: 'por_fora',
-      ufDestino: 'SP',
-      cClassTrib: '000002',
-    },
-  },
-];
 
 export function loadSimulations(): SavedSimulation[] {
   try {
     const raw = window.localStorage.getItem(SIMULATIONS_KEY);
-    if (!raw) {
-      window.localStorage.setItem(SIMULATIONS_KEY, JSON.stringify(SEED_SIMULATIONS));
-      return SEED_SIMULATIONS;
-    }
+    if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
   } catch {
-    return SEED_SIMULATIONS;
+    return [];
   }
 }
 

@@ -1,5 +1,6 @@
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
-import type { DanfseMetadata } from './types';
+import { AVISO_PDF_DANFSE, NOME_APP } from './referencias';
+import { NAO_INFORMADO, type DanfseMetadata } from './types';
 
 function sanitizeWinAnsi(text: string): string {
   return text
@@ -10,7 +11,8 @@ function sanitizeWinAnsi(text: string): string {
     .replace(/[^\x20-\x7E\xA0-\xFF\n]/g, ' ');
 }
 
-function fmtBrl(value: number): string {
+function fmtBrl(value: number | null): string {
+  if (value === null) return NAO_INFORMADO;
   return `R$ ${value.toLocaleString('pt-BR', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
@@ -33,11 +35,15 @@ function wrapText(text: string, maxChars: number): string[] {
   return lines;
 }
 
+function fmtPct(value: number | null): string {
+  return value === null ? 'n/i' : `${value.toFixed(2)}%`;
+}
+
 export async function generateDanfsePdf(meta: DanfseMetadata): Promise<Uint8Array> {
   const pdfDoc = await PDFDocument.create();
-  pdfDoc.setTitle(`DANFSe ${meta.numeroNfse}`);
-  pdfDoc.setAuthor('Hub Calculadora RTC — Receita Federal do Brasil');
-  pdfDoc.setSubject('Documento Auxiliar da Nota Fiscal de Serviço Eletrônica (Padrão Nacional)');
+  pdfDoc.setTitle(`Resumo da NFS-e ${meta.numeroNfse} (não oficial)`);
+  pdfDoc.setAuthor(NOME_APP);
+  pdfDoc.setSubject(AVISO_PDF_DANFSE);
 
   const page = pdfDoc.addPage([595.28, 841.89]); // A4 portrait
   const { width, height } = page.getSize();
@@ -66,7 +72,7 @@ export async function generateDanfsePdf(meta: DanfseMetadata): Promise<Uint8Arra
     color: bgLight,
   });
 
-  page.drawText('DANFSe — DOCUMENTO AUXILIAR DA NFS-e', {
+  page.drawText('RESUMO DA NFS-e (DOCUMENTO NÃO OFICIAL)', {
     x: margin + 14,
     y: y - 24,
     size: 13,
@@ -74,7 +80,7 @@ export async function generateDanfsePdf(meta: DanfseMetadata): Promise<Uint8Arra
     color: navy,
   });
 
-  page.drawText('Padrão Nacional · Reforma Tributária do Consumo (LC 214/2025)', {
+  page.drawText('Leiaute simplificado do simulador · não substitui a DANFSe oficial', {
     x: margin + 14,
     y: y - 40,
     size: 8.5,
@@ -243,8 +249,8 @@ export async function generateDanfsePdf(meta: DanfseMetadata): Promise<Uint8Arra
   const valY = drawSection('4. VALORES DA OPERAÇÃO E APURAÇÃO RTC (ISSQN / CBS / IBS)', 124);
   const rows: Array<[string, string, string, string]> = [
     ['Valor dos Serviços', fmtBrl(meta.valores.valorServicos), 'Desconto Incondicionado', fmtBrl(meta.valores.descontoIncondicionado)],
-    ['Base de Cálculo', fmtBrl(meta.valores.baseCalculo), `ISSQN (${meta.valores.aliquotaIss.toFixed(2)}%)`, fmtBrl(meta.valores.valorIss)],
-    [`CBS Federal (${meta.valores.aliquotaCbs.toFixed(2)}%)`, fmtBrl(meta.valores.valorCbs), `IBS Destino (${meta.valores.aliquotaIbs.toFixed(2)}%)`, fmtBrl(meta.valores.valorIbs)],
+    ['Base de Cálculo', fmtBrl(meta.valores.baseCalculo), `ISSQN (${fmtPct(meta.valores.aliquotaIss)})`, fmtBrl(meta.valores.valorIss)],
+    [`CBS (${fmtPct(meta.valores.aliquotaCbs)})`, fmtBrl(meta.valores.valorCbs), `IBS (${fmtPct(meta.valores.aliquotaIbs)})`, fmtBrl(meta.valores.valorIbs)],
   ];
 
   rows.forEach(([l1, v1, l2, v2], index) => {
@@ -289,7 +295,7 @@ export async function generateDanfsePdf(meta: DanfseMetadata): Promise<Uint8Arra
     color: borderGray,
   });
   page.drawText(
-    'Gerado via Hub Calculadora RTC · Motor compatível com ReceitaFederal/calculadora-rtc-gerador-danfse (Portaria Cotec nº 342/2026 · Licença MIT).',
+    sanitizeWinAnsi(AVISO_PDF_DANFSE),
     {
       x: margin,
       y: 48,
@@ -298,6 +304,12 @@ export async function generateDanfsePdf(meta: DanfseMetadata): Promise<Uint8Arra
       color: slate600,
     }
   );
+  const ausentes = meta.camposAusentes.length
+    ? `Campos ausentes no XML: ${meta.camposAusentes.join(', ')}`
+    : 'Todos os campos exibidos vieram do XML.';
+  wrapText(ausentes, 110).slice(0, 2).forEach((linha, i) => {
+    page.drawText(linha, { x: margin, y: 24 - i * 9, size: 6.5, font: fontRegular, color: slate600 });
+  });
   page.drawText(`Data/Hora Emissão XML: ${sanitizeWinAnsi(meta.dataEmissao)}`, {
     x: margin,
     y: 36,

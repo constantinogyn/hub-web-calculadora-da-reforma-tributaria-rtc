@@ -2,13 +2,12 @@ import { z } from 'zod';
 
 export type CompetencyYear = 2026 | 2027 | 2028 | 2029 | 2030 | 2031 | 2032 | 2033;
 
-export type OperacaoTipo = 'venda' | 'servico' | 'importacao';
-
-export type CstCodigo = '000' | '200' | '410' | '510' | '620';
-
 export type AnexoSimples = 'I' | 'II' | 'III' | 'IV' | 'V';
 
 export type ModalidadeSimples = 'das' | 'por_fora';
+
+/** De onde veio cada alíquota usada no cálculo. */
+export type OrigemAliquotas = 'oficial' | 'estimativa' | 'informada';
 
 export type ModuleRoute =
   | 'visao-geral'
@@ -18,39 +17,32 @@ export type ModuleRoute =
   | 'validador-xml'
   | 'auditoria';
 
-export interface ClassTribItem {
-  codigo: string;
-  descricao: string;
-  cstPadrao: CstCodigo;
-  ncmNbsExemplo: string;
-  categoria: string;
-  reducaoCbs: number; // 0 to 1 (e.g., 0.6 = 60% reduction)
-  reducaoIbs: number; // 0 to 1
-  aliquotaIsReferencia: number; // 0 to 1 (e.g., 0.14 = 14% IS from 2027+)
-  fundamentacaoLegal: string;
-}
+/** Percentual em pontos percentuais (ex.: 8.8 = 8,8%). */
+const percentual = z
+  .number()
+  .min(0, 'A alíquota não pode ser negativa')
+  .max(100, 'A alíquota deve estar entre 0 e 100');
 
-export interface TransitionYearRule {
-  ano: CompetencyYear;
-  fase: string;
-  resumo: string;
-  aliquotaCbsReferencia: number; // decimal, e.g., 0.009 = 0.9%
-  aliquotaIbsEstadualReferencia: number;
-  aliquotaIbsMunicipalReferencia: number;
-  impostoSeletivoAtivo: boolean;
-  percentualExtincaoLegado: number; // 0 to 100
-  marcosLegais: string;
-}
+export const aliquotasNominaisSchema = z.object({
+  cbs: percentual,
+  ibsEstadual: percentual,
+  ibsMunicipal: percentual,
+});
 
 export const regimeRegularItemSchema = z.object({
   id: z.string().min(1),
   descricao: z.string().trim().min(1, 'Informe a descrição do item'),
   ncmNbs: z.string().trim().min(4, 'Informe NCM (8 dígitos) ou NBS (9 dígitos)'),
-  cst: z.enum(['000', '200', '410', '510', '620']),
-  cClassTrib: z.string().trim().min(6, 'Selecione uma classificação tributária válida'),
+  cst: z.string().trim().regex(/^\d{3}$/, 'O CST deve ter 3 dígitos'),
+  cClassTrib: z.string().trim().regex(/^\d{6}$/, 'O cClassTrib deve ter 6 dígitos'),
   quantidade: z.number().positive('Quantidade deve ser maior que zero'),
   valorUnitario: z.number().nonnegative('Valor unitário não pode ser negativo'),
   desconto: z.number().nonnegative('Desconto não pode ser negativo').default(0),
+  /**
+   * Alíquota ad valorem do Imposto Seletivo, informada pelo usuário (em %).
+   * Não existe alíquota oficial de IS publicada na base de referência.
+   */
+  aliquotaImpostoSeletivo: percentual.optional(),
 });
 
 export const regimeRegularRequestSchema = z.object({
@@ -61,24 +53,40 @@ export const regimeRegularRequestSchema = z.object({
   ufDestino: z.string().length(2),
   municipioDestino: z.string().min(2),
   codigoIbgeDestino: z.string().min(7).max(7).optional(),
+  /**
+   * Alíquotas nominais de CBS/IBS informadas pelo usuário. Só valem a partir
+   * de 2027 (em 2026 a base oficial define as alíquotas). Sem elas, o app usa
+   * estimativas próprias e avisa no resultado.
+   */
+  aliquotasNominais: aliquotasNominaisSchema.optional(),
   itens: z.array(regimeRegularItemSchema).min(1, 'Adicione ao menos um item à operação'),
 });
 
-export type RegimeRegularItemInput = z.infer<typeof regimeRegularItemSchema>;
-export type RegimeRegularRequest = z.infer<typeof regimeRegularRequestSchema>;
+export type AliquotasNominaisInput = z.infer<typeof aliquotasNominaisSchema>;
+export type RegimeRegularItemInput = z.input<typeof regimeRegularItemSchema>;
+export type RegimeRegularRequest = z.input<typeof regimeRegularRequestSchema>;
 
+/** Valores de um tributo. Alíquotas e reduções em pontos percentuais. */
 export interface TributoValor {
-  aliquotaNominal: number;
-  reducaoAplicada: number;
-  aliquota: number;
+  /** Alíquota nominal publicada (4 casas). */
+  aliquotaPct: number;
+  /** Percentual de redução aplicado (ex.: 60 = 60%). */
+  reducaoPct: number;
+  /** Alíquota efetiva publicada (4 casas): nominal × (1 − redução). */
+  aliquotaEfetivaPct: number;
+  /** Valor calculado (antes do diferimento). */
+  valorCalculado: number;
+  /** Valor diferido (CST 510). */
+  valorDiferido: number;
+  /** Valor devido = calculado − diferido. */
   valor: number;
 }
 
 export interface MemoriaCalculoPasso {
   itemDescricao?: string;
-  tributo: 'CBS' | 'IBS Estadual' | 'IBS Municipal' | 'Imposto Seletivo';
+  tributo: string;
   baseCalculo: number;
-  aliquotaEfetiva: number;
+  aliquotaEfetivaPct: number;
   valor: number;
   formula: string;
   fundamentacaoLegal: string;
@@ -88,9 +96,15 @@ export interface RegimeRegularItemResultado {
   id: string;
   descricao: string;
   ncmNbs: string;
-  cst: CstCodigo;
+  cst: string;
   cClassTrib: string;
+  descricaoClassificacao: string;
+  /** Valor da operação do item (quantidade × unitário − desconto). */
+  valorItem: number;
+  /** Base de CBS/IBS (inclui o IS calculado, quando houver). */
   baseCalculo: number;
+  /** false quando o CST não gera grupo IBS/CBS no documento (ex.: 410). */
+  possuiGrupoIbsCbs: boolean;
   cbs: TributoValor;
   ibsEstadual: TributoValor;
   ibsMunicipal: TributoValor;
@@ -98,25 +112,39 @@ export interface RegimeRegularItemResultado {
   totalTributos: number;
 }
 
+export interface AvisoCalculo {
+  tipo: 'estimativa' | 'informada' | 'limitacao';
+  mensagem: string;
+}
+
+export interface MetaCalculo {
+  motor: string;
+  aviso: string;
+  referencia: { repositorio: string; tag: string; commit: string; conferidoEm: string };
+  timestamp: string;
+  politicaArredondamento: string;
+}
+
 export interface RegimeRegularResponse {
-  meta: {
-    engine: string;
-    commitSha: string;
-    versao: string;
-    timestamp: string;
+  meta: MetaCalculo & {
     anoCompetencia: number;
-    politicaArredondamento: string;
+    origemAliquotas: OrigemAliquotas;
+    fonteAliquotas: string;
+    aliquotasNominais: AliquotasNominaisInput;
+    avisos: AvisoCalculo[];
   };
   resumo: {
     valorBruto: number;
     totalDescontos: number;
     valorOperacao: number;
-    cbs: TributoValor;
-    ibsEstadual: TributoValor;
-    ibsMunicipal: TributoValor;
-    impostoSeletivo: TributoValor;
+    cbs: number;
+    ibsEstadual: number;
+    ibsMunicipal: number;
+    ibs: number;
+    impostoSeletivo: number;
     totalTributos: number;
     valorTotalComTributos: number;
+    /** Total de tributos ÷ valor da operação × 100 (2 casas). */
     cargaEfetivaPercentual: number;
   };
   itens: RegimeRegularItemResultado[];
@@ -133,42 +161,53 @@ export const simplesNacionalRequestSchema = z.object({
   valorOperacao: z.number().positive('O valor da operação deve ser maior que zero'),
   modalidade: z.enum(['das', 'por_fora']),
   ufDestino: z.string().length(2),
-  cClassTrib: z.string().default('000001'),
+  cClassTrib: z.string().regex(/^\d{6}$/).default('000001'),
+  /**
+   * Alíquotas efetivas de CBS e IBS no Simples (pCBSSN e pIBSSN, em %),
+   * como publicadas na tabela de alíquotas efetivas do PGDAS-D. Quando
+   * informadas, o app usa a fórmula do motor oficial do Simples Nacional.
+   */
+  aliquotasSimplesInformadas: z.object({ cbs: percentual, ibs: percentual }).optional(),
+  /** Para a opção "por fora", a partir de 2027 (mesma regra do Regime Regular). */
+  aliquotasNominais: aliquotasNominaisSchema.optional(),
 });
 
-export type SimplesNacionalRequest = z.infer<typeof simplesNacionalRequestSchema>;
+export type SimplesNacionalRequest = z.input<typeof simplesNacionalRequestSchema>;
 
 export interface SimplesComparativoModalidade {
   modalidade: ModalidadeSimples;
   titulo: string;
-  valorDasOutrosTributos: number;
+  /** IRPJ, CSLL, CPP e IPI que continuam no DAS. */
+  valorDasDemaisTributos: number;
+  /** PIS/Cofins, ICMS e ISS que ainda existem no ano (dentro do DAS). */
+  valorTributosAntigos: number;
   valorCbs: number;
   valorIbs: number;
   totalRecolher: number;
-  aliquotaEfetivaTotal: number;
+  /** totalRecolher ÷ valor da operação × 100 (2 casas). */
+  aliquotaEfetivaTotalPct: number;
   creditoTransferivelAdquirente: number;
   aproveitaCreditoInsumos: boolean;
+  origemCbsIbs: OrigemAliquotas;
 }
 
 export interface SimplesNacionalResponse {
-  meta: {
-    engine: string;
-    commitSha: string;
-    versao: string;
-    timestamp: string;
-    politicaArredondamento: string;
-  };
+  meta: MetaCalculo & { anoCompetencia: number; avisos: AvisoCalculo[] };
   enquadramento: {
     anexo: AnexoSimples;
     descricaoAnexo: string;
     faixa: number;
     limiteInferior: number;
     limiteSuperior: number;
-    aliquotaNominalDas: number;
+    aliquotaNominalPct: number;
     parcelaDeduzir: number;
-    aliquotaEfetivaDas: number;
-    percentualReparticaoCbs: number;
-    percentualReparticaoIbs: number;
+    /** Alíquota efetiva do DAS em % (4 casas). */
+    aliquotaEfetivaDasPct: number;
+    /** Participação de PIS+Cofins na repartição da faixa (%). */
+    participacaoPisCofinsPct: number;
+    /** Participação de ICMS ou ISS na repartição da faixa (%). */
+    participacaoIcmsIssPct: number;
+    fonteTabela: string;
   };
   selecionado: SimplesComparativoModalidade;
   comparativo: {
@@ -192,8 +231,8 @@ export interface XmlValidationRuleResult {
 
 export interface XmlValidationResponse {
   meta: {
-    engine: string;
-    commitSha: string;
+    motor: string;
+    aviso: string;
     timestamp: string;
   };
   valido: boolean;
@@ -206,6 +245,9 @@ export interface XmlValidationResponse {
   };
   regras: XmlValidationRuleResult[];
 }
+
+/** Texto usado quando o XML não traz o campo. */
+export const NAO_INFORMADO = 'Não informado';
 
 export interface DanfseMetadata {
   numeroNfse: string;
@@ -231,54 +273,57 @@ export interface DanfseMetadata {
     cClassTrib: string;
     discriminacao: string;
   };
+  /** Valores lidos do XML; null quando o campo não existe no XML. */
   valores: {
-    valorServicos: number;
-    descontoIncondicionado: number;
-    baseCalculo: number;
-    aliquotaIss: number;
-    valorIss: number;
-    aliquotaCbs: number;
-    valorCbs: number;
-    aliquotaIbs: number;
-    valorIbs: number;
-    valorLiquido: number;
+    valorServicos: number | null;
+    descontoIncondicionado: number | null;
+    baseCalculo: number | null;
+    aliquotaIss: number | null;
+    valorIss: number | null;
+    aliquotaCbs: number | null;
+    valorCbs: number | null;
+    aliquotaIbs: number | null;
+    valorIbs: number | null;
+    valorLiquido: number | null;
   };
+  /** Campos esperados que não foram encontrados no XML. */
+  camposAusentes: string[];
 }
 
-export interface EngineHealthStatus {
-  id: string;
+export interface AutotesteMotor {
+  id: 'regime-regular' | 'simples-nacional' | 'validador-xml' | 'danfse';
   nome: string;
-  repositorio: string;
-  url: string;
-  runtime: string;
-  versao: string;
-  commitSha: string;
-  commitFull: string;
-  sha256: string;
-  status: 'up' | 'degraded';
-  verificadoPortaria: boolean;
-  endpointBff: string;
+  endpoint: string;
+  /** Resultado de um cálculo de conferência executado agora no servidor. */
+  status: 'ok' | 'falhou';
+  detalhe: string;
 }
 
 export interface HealthResponse {
-  status: 'ok';
+  status: 'ok' | 'falhou';
   timestamp: string;
-  portaria: {
-    numero: string;
-    dataPublicacao: string;
-    orgao: string;
+  app: { nome: string; versao: string; aviso: string };
+  /** Dados oficiais embutidos no app (extraídos das migrações SQL oficiais). */
+  dadosOficiais: {
+    repositorio: string;
+    tag: string;
+    commit: string;
+    ultimaMigracao: string;
+    dataUltimaMigracao: string;
+    totalClassificacoes: number;
     licenca: string;
-    fundamentacao: string;
   };
-  database: {
-    arquivo: string;
-    modo: string;
-    flywayVersion: string;
-    ultimaSincronizacao: string;
-    totalRegrasClassTrib: number;
-    totalMunicipiosIbge: number;
-  };
-  engines: EngineHealthStatus[];
+  referencias: Array<{
+    id: string;
+    nome: string;
+    repositorio: string;
+    url: string;
+    tag: string;
+    commit: string;
+    usoNoApp: string;
+  }>;
+  dataConferenciaReferencias: string;
+  autotestes: AutotesteMotor[];
 }
 
 export interface SavedSimulation {
@@ -289,6 +334,8 @@ export interface SavedSimulation {
   valorOperacao: number;
   totalTributos: number;
   cargaEfetivaPercentual: number;
+  /** Origem das alíquotas usadas no cálculo salvo. */
+  origemAliquotas?: OrigemAliquotas;
   criadoEm: string;
   payload: RegimeRegularRequest | SimplesNacionalRequest;
 }
