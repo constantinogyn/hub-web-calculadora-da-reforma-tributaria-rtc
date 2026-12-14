@@ -51,7 +51,7 @@ export async function generateDanfsePdf(meta: DanfseMetadata): Promise<Uint8Arra
   const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
   const fontMono = await pdfDoc.embedFont(StandardFonts.Courier);
 
-  const navy = rgb(0.118, 0.227, 0.541); // #1E3A8A
+  const navy = rgb(0.118, 0.227, 0.541); // #002776
   const slate900 = rgb(0.059, 0.09, 0.165);
   const slate600 = rgb(0.278, 0.333, 0.412);
   const borderGray = rgb(0.82, 0.85, 0.89);

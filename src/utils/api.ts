@@ -4,6 +4,7 @@ import type {
   RegimeRegularResponse,
   SimplesNacionalRequest,
   SimplesNacionalResponse,
+  VerificacaoAtualizacoes,
   XmlValidationResponse,
 } from '../engines/types';
 
@@ -75,4 +76,10 @@ export async function postGerarDanfsePdf(xml: string): Promise<Blob> {
     throw new Error(msg);
   }
   return res.blob();
+}
+
+/** Só informa se há versões novas dos repositórios oficiais; não altera dados. */
+export async function fetchAtualizacoes(): Promise<VerificacaoAtualizacoes> {
+  const res = await fetch('/api/v1/atualizacoes');
+  return handleJsonResponse<VerificacaoAtualizacoes>(res);
 }

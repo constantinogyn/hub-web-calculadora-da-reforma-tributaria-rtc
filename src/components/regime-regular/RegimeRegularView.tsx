@@ -47,7 +47,7 @@ function requisicaoPadrao(ano: CompetencyYear): RegimeRegularRequest {
 const ABA_CLASSE = (ativa: boolean) =>
   `rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
     ativa
-      ? 'bg-white text-slate-900 shadow-xs dark:bg-[#111827] dark:text-white'
+      ? 'bg-white text-slate-900 shadow-xs dark:bg-[#0D1B36] dark:text-white'
       : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
   }`;
 

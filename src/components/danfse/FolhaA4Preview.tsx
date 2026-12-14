@@ -18,8 +18,8 @@ export function FolhaA4Preview({ meta }: { meta: DanfseMetadata }) {
     { rotulo: 'Desconto Incond.', valor: moeda(v.descontoIncondicionado ?? 0) },
     { rotulo: 'Base de Cálculo (ISS)', valor: moeda(v.baseCalculo) },
     { rotulo: `ISSQN (${pct(v.aliquotaIss)})`, valor: moeda(v.valorIss) },
-    { rotulo: `CBS (${pct(v.aliquotaCbs)})`, valor: moeda(v.valorCbs), cor: 'text-[#2563EB]' },
-    { rotulo: `IBS (${pct(v.aliquotaIbs)})`, valor: moeda(v.valorIbs), cor: 'text-[#059669]' },
+    { rotulo: `CBS (${pct(v.aliquotaCbs)})`, valor: moeda(v.valorCbs), cor: 'text-[#0B4FB3]' },
+    { rotulo: `IBS (${pct(v.aliquotaIbs)})`, valor: moeda(v.valorIbs), cor: 'text-[#008A34]' },
   ];
 
   return (
@@ -28,9 +28,9 @@ export function FolhaA4Preview({ meta }: { meta: DanfseMetadata }) {
         {AVISO_PDF_DANFSE}
       </div>
 
-      <div className="grid grid-cols-1 gap-4 border border-[#1E3A8A] bg-slate-50 p-4 sm:grid-cols-12">
+      <div className="grid grid-cols-1 gap-4 border border-[#002776] bg-slate-50 p-4 sm:grid-cols-12">
         <div className="sm:col-span-8">
-          <p className="text-xs font-bold tracking-wide text-[#1E3A8A]">RESUMO DA NFS-e (DOCUMENTO NÃO OFICIAL)</p>
+          <p className="text-xs font-bold tracking-wide text-[#002776]">RESUMO DA NFS-e (DOCUMENTO NÃO OFICIAL)</p>
           <p className="mt-0.5 text-[11px] text-slate-600">Leiaute simplificado do simulador · não substitui a DANFSe oficial</p>
           <p className="mt-2 break-all font-mono text-[10px] text-slate-700">Chave: {meta.chaveAcesso}</p>
         </div>
@@ -43,7 +43,7 @@ export function FolhaA4Preview({ meta }: { meta: DanfseMetadata }) {
 
       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="border border-slate-200 p-3">
-          <p className="text-[10px] font-bold text-[#1E3A8A]">1. PRESTADOR DE SERVIÇOS</p>
+          <p className="text-[10px] font-bold text-[#002776]">1. PRESTADOR DE SERVIÇOS</p>
           <p className="mt-1 text-xs font-bold text-slate-900">{meta.prestador.razaoSocial}</p>
           <p className="mt-1 font-mono text-[11px] text-slate-600">CNPJ: {meta.prestador.cnpj}</p>
           <p className="font-mono text-[11px] text-slate-600">
@@ -51,7 +51,7 @@ export function FolhaA4Preview({ meta }: { meta: DanfseMetadata }) {
           </p>
         </div>
         <div className="border border-slate-200 p-3">
-          <p className="text-[10px] font-bold text-[#1E3A8A]">2. TOMADOR DE SERVIÇOS</p>
+          <p className="text-[10px] font-bold text-[#002776]">2. TOMADOR DE SERVIÇOS</p>
           <p className="mt-1 text-xs font-bold text-slate-900">{meta.tomador.razaoSocial}</p>
           <p className="mt-1 font-mono text-[11px] text-slate-600">CPF/CNPJ: {meta.tomador.cpfCnpj}</p>
           <p className="text-[11px] text-slate-600">
@@ -62,7 +62,7 @@ export function FolhaA4Preview({ meta }: { meta: DanfseMetadata }) {
 
       <div className="mt-4 border border-slate-200 p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-[10px] font-bold text-[#1E3A8A]">3. DISCRIMINAÇÃO DOS SERVIÇOS</p>
+          <p className="text-[10px] font-bold text-[#002776]">3. DISCRIMINAÇÃO DOS SERVIÇOS</p>
           <p className="font-mono text-[10px] text-slate-600">
             cTribNac: {meta.servico.codigoTributacaoNacional} · cClassTrib: {meta.servico.cClassTrib}
           </p>
@@ -71,7 +71,7 @@ export function FolhaA4Preview({ meta }: { meta: DanfseMetadata }) {
       </div>
 
       <div className="mt-4 border border-slate-200 p-3">
-        <p className="text-[10px] font-bold text-[#1E3A8A]">4. VALORES LIDOS DO XML (ISSQN / CBS / IBS)</p>
+        <p className="text-[10px] font-bold text-[#002776]">4. VALORES LIDOS DO XML (ISSQN / CBS / IBS)</p>
         <div className="mt-2.5 grid grid-cols-2 gap-x-6 gap-y-2 text-xs sm:grid-cols-3">
           {campos.map((c) => (
             <div key={c.rotulo}>
@@ -81,7 +81,7 @@ export function FolhaA4Preview({ meta }: { meta: DanfseMetadata }) {
           ))}
         </div>
         <div className="mt-3 flex items-center justify-between border-t border-slate-200 bg-slate-50 px-3 py-2.5">
-          <span className="text-xs font-bold text-[#1E3A8A]">VALOR LÍQUIDO DA NFS-e</span>
+          <span className="text-xs font-bold text-[#002776]">VALOR LÍQUIDO DA NFS-e</span>
           <span className="font-mono text-base font-bold tabular-nums text-slate-900">{moeda(v.valorLiquido)}</span>
         </div>
       </div>

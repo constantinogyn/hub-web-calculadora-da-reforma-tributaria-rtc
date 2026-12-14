@@ -56,7 +56,7 @@ export function XmlValidatorPanel() {
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
       {/* Entrada XML */}
-      <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#111827] lg:col-span-6">
+      <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#0D1B36] lg:col-span-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-base font-semibold text-slate-900 dark:text-white">
@@ -131,7 +131,7 @@ export function XmlValidatorPanel() {
             rows={15}
             spellCheck={false}
             placeholder="Cole aqui o conteúdo XML da NF-e, NFC-e ou NFS-e..."
-            className="w-full rounded-lg border border-slate-200 bg-slate-50 p-3.5 font-mono text-xs leading-relaxed text-slate-800 focus:border-[#1E3A8A] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:focus:border-[#3B82F6]"
+            className="w-full rounded-lg border border-slate-200 bg-slate-50 p-3.5 font-mono text-xs leading-relaxed text-slate-800 focus:border-[#002776] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:focus:border-[#3E7BE0]"
           />
         </div>
 
@@ -149,7 +149,7 @@ export function XmlValidatorPanel() {
           type="button"
           disabled={loading}
           onClick={() => void handleValidate()}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#1E3A8A] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#1E40AF] disabled:opacity-60 dark:bg-[#2563EB] dark:hover:bg-[#3B82F6]"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#002776] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#00379E] disabled:opacity-60 dark:bg-[#0B4FB3] dark:hover:bg-[#3E7BE0]"
         >
           <Play className="h-4 w-4" aria-hidden="true" />
           {loading ? 'Validando...' : 'Validar Documento XML'}
@@ -157,10 +157,10 @@ export function XmlValidatorPanel() {
       </div>
 
       {/* Resultado da Validação */}
-      <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#111827] lg:col-span-6">
+      <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#0D1B36] lg:col-span-6">
         <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-4 dark:border-slate-800">
           <div className="flex items-center gap-2">
-            <FileCode2 className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
+            <FileCode2 className="h-4 w-4 text-[#0B4FB3] dark:text-[#8DB4F5]" aria-hidden="true" />
             <h2 className="text-base font-semibold text-slate-900 dark:text-white">
               Relatório da Conferência
             </h2>

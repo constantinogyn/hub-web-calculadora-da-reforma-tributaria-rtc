@@ -4,10 +4,11 @@ import { UF_LIST } from '../../engines/localidades';
 import type { AnexoSimples, CompetencyYear, ModalidadeSimples, SimplesNacionalRequest } from '../../engines/types';
 import { AliquotasAnoPanel } from '../regime-regular/AliquotasAnoPanel';
 import { CARD_CLASS, LABEL_CLASS } from '../shared/ui';
+import { Ajuda } from '../shared/Ajuda';
 
 const ANEXOS: AnexoSimples[] = ['I', 'II', 'III', 'IV', 'V'];
 const INPUT_VERDE =
-  'mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#059669] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100';
+  'mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#008A34] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100';
 const INPUT_VERDE_MONO = `${INPUT_VERDE} font-mono tabular-nums`;
 
 const MODALIDADES: ReadonlyArray<{ id: ModalidadeSimples; titulo: string; descricao: string }> = [
@@ -33,7 +34,7 @@ export function SimplesForm({ form, setForm }: SimplesFormProps) {
   return (
     <div className="space-y-6 lg:col-span-6">
       <section className={CARD_CLASS}>
-        <h2 className="text-base font-semibold text-slate-900 dark:text-white">1. Anexo da LC 123/2006</h2>
+        <h2 className="text-base font-semibold text-slate-900 dark:text-white">1. Qual a atividade da empresa? (Anexo da LC 123/2006)<Ajuda termo="anexo" /></h2>
         <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{FONTE_TABELAS_LC123}.</p>
 
         <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -48,11 +49,11 @@ export function SimplesForm({ form, setForm }: SimplesFormProps) {
                 onClick={() => setForm((prev) => ({ ...prev, anexo: chave }))}
                 className={`rounded-lg border p-3 text-left transition-colors ${
                   ativo
-                    ? 'border-[#059669] bg-emerald-50/70 dark:border-[#34D399] dark:bg-emerald-950/30'
+                    ? 'border-[#008A34] bg-emerald-50/70 dark:border-[#4FD488] dark:bg-emerald-950/30'
                     : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900/50 dark:hover:border-slate-700'
                 }`}
               >
-                <div className={`text-xs font-bold ${ativo ? 'text-[#059669] dark:text-[#34D399]' : 'text-slate-900 dark:text-white'}`}>
+                <div className={`text-xs font-bold ${ativo ? 'text-[#008A34] dark:text-[#4FD488]' : 'text-slate-900 dark:text-white'}`}>
                   {info.titulo}
                 </div>
                 <div className="mt-0.5 text-[11px] leading-snug text-slate-500 dark:text-slate-400">{info.descricao}</div>
@@ -68,7 +69,8 @@ export function SimplesForm({ form, setForm }: SimplesFormProps) {
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="sn-rbt12" className={LABEL_CLASS}>
-              Receita Bruta 12 Meses — RBT12 (R$)
+              Faturamento dos últimos 12 meses — RBT12 (R$)
+              <Ajuda termo="rbt12" />
             </label>
             <input
               id="sn-rbt12"
@@ -119,6 +121,7 @@ export function SimplesForm({ form, setForm }: SimplesFormProps) {
           <div>
             <label htmlFor="sn-classtrib" className={LABEL_CLASS}>
               cClassTrib (usado só na opção "por fora")
+              <Ajuda termo="cClassTrib" />
             </label>
             <select
               id="sn-classtrib"
@@ -136,7 +139,7 @@ export function SimplesForm({ form, setForm }: SimplesFormProps) {
         </div>
 
         <fieldset className="mt-5 rounded-lg border border-slate-200 px-3.5 py-3 text-xs dark:border-slate-700">
-          <legend className="px-1 font-semibold text-slate-900 dark:text-white">Alíquotas efetivas do PGDAS-D (opcional)</legend>
+          <legend className="px-1 font-semibold text-slate-900 dark:text-white">Alíquotas efetivas do PGDAS-D (opcional)<Ajuda termo="pgdas" /></legend>
           <label className="inline-flex items-center gap-2 text-slate-700 dark:text-slate-300">
             <input
               type="checkbox"
@@ -184,7 +187,7 @@ export function SimplesForm({ form, setForm }: SimplesFormProps) {
         </fieldset>
 
         <div className="mt-6 border-t border-slate-100 pt-5 dark:border-slate-800">
-          <span className="block text-xs font-semibold text-slate-900 dark:text-white">3. Opção de Recolhimento de CBS e IBS</span>
+          <span className="block text-xs font-semibold text-slate-900 dark:text-white">3. Como recolher CBS e IBS?<Ajuda termo="das" /></span>
           <div className="mt-2.5 grid grid-cols-1 gap-3 sm:grid-cols-2">
             {MODALIDADES.map((opt) => {
               const ativo = form.modalidade === opt.id;
@@ -196,11 +199,11 @@ export function SimplesForm({ form, setForm }: SimplesFormProps) {
                   onClick={() => setForm((prev) => ({ ...prev, modalidade: opt.id }))}
                   className={`rounded-lg border p-3.5 text-left transition-colors ${
                     ativo
-                      ? 'border-[#059669] bg-emerald-50/70 dark:border-[#34D399] dark:bg-emerald-950/30'
+                      ? 'border-[#008A34] bg-emerald-50/70 dark:border-[#4FD488] dark:bg-emerald-950/30'
                       : 'border-slate-200 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700'
                   }`}
                 >
-                  <div className={`text-sm font-semibold ${ativo ? 'text-[#059669] dark:text-[#34D399]' : 'text-slate-900 dark:text-white'}`}>
+                  <div className={`text-sm font-semibold ${ativo ? 'text-[#008A34] dark:text-[#4FD488]' : 'text-slate-900 dark:text-white'}`}>
                     {opt.titulo}
                   </div>
                   <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">{opt.descricao}</p>

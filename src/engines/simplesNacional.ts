@@ -1,6 +1,6 @@
 import { buscarClassificacao, ErroValidacaoCalculo } from './classificacao';
 import { Decimal, arredondarAliquota, arredondarValor, somar } from './decimal';
-import { FONTE_TABELAS_LC123, SIMPLES_ANEXOS, encontrarFaixa } from './lc123';
+import { FONTE_TABELAS_LC123, SIMPLES_ANEXOS, encontrarFaixa, reparticaoAplicavel } from './lc123';
 import { calcularRegimeRegular } from './regimeRegular';
 import {
   AVISO_NAO_OFICIAL,
@@ -87,9 +87,10 @@ export function calcularSimplesNacional(input: SimplesNacionalRequest): SimplesN
       .max(0)
   );
 
-  const r = faixa.reparticao;
-  const participacaoPisCofins = Decimal.of(r.pis).plus(r.cofins);
-  const participacaoLocal = Decimal.of(r.icmsIss);
+  const aplicavel = reparticaoAplicavel(parsed.anexo, faixa, aliquotaEfetivaDas);
+  const r = aplicavel.reparticao;
+  const participacaoPisCofins = r.pis.plus(r.cofins);
+  const participacaoLocal = r.icmsIss;
   const participacaoDemais = Decimal.HUNDRED.minus(participacaoPisCofins).minus(participacaoLocal);
   const fracaoIbs = Decimal.of(transicao.reducaoIcmsIssPercentual).movePointLeft(2);
   const participacaoCbs = ano >= 2027 ? participacaoPisCofins : Decimal.ZERO;
@@ -109,6 +110,17 @@ export function calcularSimplesNacional(input: SimplesNacionalRequest): SimplesN
     formula: `(RBT12 R$ ${fmt(rbt12)} × ${fmtPct(faixa.aliquotaNominalPct)} − R$ ${fmt(faixa.parcelaDeduzir)}) ÷ RBT12 = ${fmtPct(aliquotaEfetivaDas)} (${anexoInfo.titulo}, faixa ${faixa.faixa})`,
     fundamentacaoLegal: FONTE_TABELAS_LC123,
   });
+  if (aplicavel.tetoIssAplicado && aplicavel.descricaoTeto) {
+    avisos.push({ tipo: 'limitacao', mensagem: aplicavel.descricaoTeto });
+    memoriaCalculo.push({
+      tributo: 'Repartição com teto do ISS',
+      baseCalculo: parsed.rbt12,
+      aliquotaEfetivaPct: aliquotaEfetivaDas.toNumber(),
+      valor: 0,
+      formula: `${aplicavel.descricaoTeto} Participação no DAS: ISS ${fmtPct(arredondarAliquota(participacaoLocal))}, PIS+Cofins ${fmtPct(arredondarAliquota(participacaoPisCofins))}.`,
+      fundamentacaoLegal: FONTE_TABELAS_LC123,
+    });
+  }
 
   // --- 1) Dentro do DAS ---
   let valorCbsDas: Decimal;
@@ -159,7 +171,7 @@ export function calcularSimplesNacional(input: SimplesNacionalRequest): SimplesN
         valor: valorCbsDas.toNumber(),
         formula:
           ano >= 2027
-            ? `R$ ${fmt(valor)} × ${fmtPct(aliquotaEfetivaDas)} × participação PIS+Cofins ${fmtPct(participacaoPisCofins)} (ESTIMATIVA)`
+            ? `R$ ${fmt(valor)} × ${fmtPct(aliquotaEfetivaDas)} × participação PIS+Cofins ${fmtPct(arredondarAliquota(participacaoPisCofins))} (ESTIMATIVA)`
             : `Em 2026, PIS/Cofins continuam no DAS; o app não estima CBS dentro do DAS neste ano.`,
         fundamentacaoLegal: FONTE_METODOLOGIA,
       },
@@ -168,13 +180,13 @@ export function calcularSimplesNacional(input: SimplesNacionalRequest): SimplesN
         baseCalculo: valor.toNumber(),
         aliquotaEfetivaPct: arredondarAliquota(aliquotaEfetivaDas.times(participacaoIbs).movePointLeft(2)).toNumber(),
         valor: valorIbsDas.toNumber(),
-        formula: `R$ ${fmt(valor)} × ${fmtPct(aliquotaEfetivaDas)} × participação ${anexoInfo.tributoLocal} ${fmtPct(participacaoLocal)} × ${fmtPct(transicao.reducaoIcmsIssPercentual)} migrado para o IBS em ${ano} (ESTIMATIVA)`,
+        formula: `R$ ${fmt(valor)} × ${fmtPct(aliquotaEfetivaDas)} × participação ${anexoInfo.tributoLocal} ${fmtPct(arredondarAliquota(participacaoLocal))} × ${fmtPct(transicao.reducaoIcmsIssPercentual)} migrado para o IBS em ${ano} (ESTIMATIVA)`,
         fundamentacaoLegal: FONTE_METODOLOGIA,
       }
     );
   }
   avisos.push({
-    tipo: 'estimativa',
+    tipo: 'limitacao',
     mensagem: `Tabelas da LC 123/2006 usadas para a alíquota efetiva e a repartição: ${FONTE_TABELAS_LC123}.`,
   });
   avisos.push({
@@ -278,8 +290,8 @@ export function calcularSimplesNacional(input: SimplesNacionalRequest): SimplesN
       aliquotaNominalPct: faixa.aliquotaNominalPct,
       parcelaDeduzir: faixa.parcelaDeduzir,
       aliquotaEfetivaDasPct: aliquotaEfetivaDas.toNumber(),
-      participacaoPisCofinsPct: participacaoPisCofins.toNumber(),
-      participacaoIcmsIssPct: participacaoLocal.toNumber(),
+      participacaoPisCofinsPct: arredondarAliquota(participacaoPisCofins).toNumber(),
+      participacaoIcmsIssPct: arredondarAliquota(participacaoLocal).toNumber(),
       fonteTabela: FONTE_TABELAS_LC123,
     },
     selecionado,

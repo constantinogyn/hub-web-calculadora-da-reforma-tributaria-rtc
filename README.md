@@ -30,7 +30,7 @@ os motores oficiais (Java e Go).
 | Alíquotas de 2026 (CBS 0,9%, IBS estadual 0,1%, IBS municipal 0%) | **Oficial** — tabela de alíquotas de referência da base oficial. |
 | Alíquotas de 2027 a 2033 | **Estimativa do app.** A base oficial removeu esses valores (migrações V0053 e V0056). Na tela você pode usar a estimativa ou informar as suas. Todo resultado mostra a origem. |
 | Imposto Seletivo | **Sem alíquota oficial.** O app só calcula IS com a alíquota que você informar, a partir de 2027. |
-| Simples Nacional | **Estimativa do app.** As tabelas da LC 123/2006 foram transcritas e ainda **não foram conferidas** com o texto oficial. A divisão do DAS entre CBS e IBS é uma metodologia própria. Se você informar as alíquotas pCBSSN e pIBSSN do PGDAS-D, o app usa a fórmula oficial. |
+| Simples Nacional | **Estimativa do app.** As tabelas da LC 123/2006 (faixas, alíquotas, deduções e repartição entre os tributos, inclusive o teto de 5% do ISS dos Anexos III e IV) foram **conferidas com o texto compilado da lei no Planalto**, e um teste automático refaz essa conferência. A divisão do DAS entre CBS e IBS a partir de 2027 continua sendo uma metodologia própria do app, sem fonte oficial. Se você informar as alíquotas pCBSSN e pIBSSN do PGDAS-D, o app usa a fórmula oficial. |
 | PDF da NFS-e | **Não oficial.** Resumo simplificado, sem o leiaute da DANFSe. |
 | Arredondamento | Segue a ADR003 do motor oficial: conta decimal exata, arredondamento HALF_EVEN, valores com 2 casas e alíquotas com até 4 casas. |
 
@@ -127,6 +127,14 @@ scripts/gerar-catalogo-oficial.py  # regenera o JSON a partir das migrações of
 ```
 
 ## Atualizar os dados oficiais
+
+Os dados **não se atualizam sozinhos**. Ao abrir, o app consulta o GitHub da Receita
+Federal e, se houver versão mais nova de algum repositório de referência, mostra um
+aviso no topo da tela e na tela "Fontes e Versões". O aviso não muda nenhum dado.
+Sem internet, aparece "Não verificado". Para desligar a consulta, defina
+`RTC_VERIFICAR_ATUALIZACOES=0` (do mesmo jeito que `PORT`, explicado acima).
+
+Para atualizar de fato (tarefa de quem mantém o app):
 
 1. Clone o repositório oficial na tag desejada.
 2. Rode `python scripts/gerar-catalogo-oficial.py <pasta-do-clone>` (veja as instruções no próprio script).

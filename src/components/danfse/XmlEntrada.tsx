@@ -23,7 +23,7 @@ interface XmlEntradaProps {
 
 const ABA = (ativa: boolean) =>
   `rounded px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-    ativa ? 'bg-white text-slate-900 shadow-xs dark:bg-[#111827] dark:text-white' : 'text-slate-600 dark:text-slate-400'
+    ativa ? 'bg-white text-slate-900 shadow-xs dark:bg-[#0D1B36] dark:text-white' : 'text-slate-600 dark:text-slate-400'
   }`;
 
 export function XmlEntrada({
@@ -43,7 +43,7 @@ export function XmlEntrada({
   const meta = parsed.metadata;
 
   return (
-    <div className="no-print space-y-4 rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#111827] lg:col-span-6">
+    <div className="no-print space-y-4 rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#0D1B36] lg:col-span-6">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-base font-semibold text-slate-900 dark:text-white">Entrada XML da NFS-e</h2>
         <button
@@ -69,11 +69,11 @@ export function XmlEntrada({
         }}
         className={`rounded-xl border border-dashed p-5 text-center transition-colors ${
           arrastando
-            ? 'border-[#7C3AED] bg-violet-50/70 dark:border-[#A78BFA] dark:bg-violet-950/30'
+            ? 'border-[#8A6A00] bg-yellow-50/70 dark:border-[#FFDF00] dark:bg-yellow-950/30'
             : 'border-slate-300 bg-slate-50/70 dark:border-slate-700 dark:bg-slate-900/50'
         }`}
       >
-        <FileUp className="mx-auto h-6 w-6 text-[#7C3AED] dark:text-[#A78BFA]" aria-hidden="true" />
+        <FileUp className="mx-auto h-6 w-6 text-[#8A6A00] dark:text-[#FFDF00]" aria-hidden="true" />
         <p className="mt-2 text-xs font-semibold text-slate-800 dark:text-slate-200">
           Arraste arquivos .xml de NFS-e aqui (um ou vários)
         </p>
@@ -109,7 +109,7 @@ export function XmlEntrada({
                 onClick={() => onSelecionarArquivo(item)}
                 className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-[11px] transition-colors ${
                   ativo
-                    ? 'border-[#7C3AED] bg-violet-50 text-[#7C3AED] dark:border-[#A78BFA] dark:bg-violet-950/40 dark:text-[#A78BFA]'
+                    ? 'border-[#8A6A00] bg-yellow-50 text-[#8A6A00] dark:border-[#FFDF00] dark:bg-yellow-950/40 dark:text-[#FFDF00]'
                     : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400'
                 }`}
               >
@@ -183,7 +183,7 @@ export function XmlEntrada({
             rows={18}
             spellCheck={false}
             placeholder="Cole aqui o XML da NFS-e..."
-            className="w-full rounded-lg border border-slate-200 bg-slate-950 p-4 font-mono text-xs leading-relaxed text-slate-100 focus:border-[#7C3AED] focus:outline-none dark:border-slate-700"
+            className="w-full rounded-lg border border-slate-200 bg-slate-950 p-4 font-mono text-xs leading-relaxed text-slate-100 focus:border-[#8A6A00] focus:outline-none dark:border-slate-700"
           />
         )}
       </div>

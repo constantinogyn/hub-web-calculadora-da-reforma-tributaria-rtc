@@ -10,8 +10,10 @@ import type {
   RegimeRegularRequest,
   SavedSimulation,
   SimplesNacionalRequest,
+  VerificacaoAtualizacoes,
 } from './engines/types';
-import { fetchHealth } from './utils/api';
+import { fetchAtualizacoes, fetchHealth } from './utils/api';
+import { AvisoAtualizacao } from './components/shared/AvisoAtualizacao';
 import { AVISO_NAO_OFICIAL } from './engines/referencias';
 import { ViewHeader } from './components/shared/ViewHeader';
 import {
@@ -42,6 +44,8 @@ export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark'>(() => loadSavedTheme());
   const [health, setHealth] = useState<HealthResponse | null>(null);
+  const [atualizacoes, setAtualizacoes] = useState<VerificacaoAtualizacoes | null>(null);
+  const [avisoAtualizacaoFechado, setAvisoAtualizacaoFechado] = useState(false);
   const [simulations, setSimulations] = useState<SavedSimulation[]>(() => loadSimulations());
 
   const [reopenedRegimeRegular, setReopenedRegimeRegular] =
@@ -72,6 +76,10 @@ export default function App() {
     // Na carga inicial, uma falha só deixa o indicador sem resposta; a tela
     // "Fontes e versões" mostra o erro quando o usuário roda os autotestes.
     refreshHealth().catch(() => undefined);
+    // Só avisa se há versão nova dos dados oficiais; nunca altera os dados.
+    fetchAtualizacoes()
+      .then(setAtualizacoes)
+      .catch(() => undefined);
   }, [refreshHealth]);
 
   const handleSaveSimulation = (sim: SavedSimulation) => {
@@ -107,7 +115,7 @@ export default function App() {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#F8FAFC] text-slate-900 dark:bg-[#0B1120] dark:text-slate-100">
+    <div className="flex min-h-screen bg-[#F8FAFC] text-slate-900 dark:bg-[#081329] dark:text-slate-100">
       <Sidebar
         activeRoute={activeRoute}
         onSelectRoute={setActiveRoute}
@@ -130,6 +138,13 @@ export default function App() {
         />
 
         <main className="mx-auto w-full max-w-[1360px] flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          {!avisoAtualizacaoFechado && activeRoute !== 'auditoria' && (
+            <AvisoAtualizacao
+              verificacao={atualizacoes}
+              onFechar={() => setAvisoAtualizacaoFechado(true)}
+              onVerDetalhes={() => setActiveRoute('auditoria')}
+            />
+          )}
           <Suspense
             fallback={<p className="py-10 text-center text-sm text-slate-500">Carregando…</p>}
           >
@@ -176,12 +191,12 @@ export default function App() {
           )}
 
           {activeRoute === 'auditoria' && (
-            <AuditView health={health} onRefreshHealth={refreshHealth} />
+            <AuditView health={health} onRefreshHealth={refreshHealth} atualizacoes={atualizacoes} />
           )}
           </Suspense>
         </main>
 
-        <footer className="no-print border-t border-slate-200 bg-white px-4 py-4 text-xs text-slate-500 dark:border-slate-800 dark:bg-[#111827] dark:text-slate-400 sm:px-6">
+        <footer className="no-print border-t border-slate-200 bg-white px-4 py-4 text-xs text-slate-500 dark:border-slate-800 dark:bg-[#0D1B36] dark:text-slate-400 sm:px-6">
           <div className="mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-2">
             <span>{AVISO_NAO_OFICIAL}</span>
             <button

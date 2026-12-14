@@ -16,7 +16,7 @@ export function ViewHeader({ titulo, descricao, referenciaId, rotulo, children }
   return (
     <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-5 dark:border-slate-800 sm:flex-row sm:items-end">
       <div>
-        <p className="font-mono text-xs text-[#2563EB] dark:text-[#60A5FA]">
+        <p className="font-mono text-xs text-[#0B4FB3] dark:text-[#8DB4F5]">
           {rotulo ??
             (ref
               ? `Referência: ${ref.repositorio} · tag ${ref.tag} · commit ${commitCurto(ref.commit)}`

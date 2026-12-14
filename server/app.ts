@@ -5,6 +5,7 @@ import { generateDanfsePdf } from '../src/engines/danfsePdf';
 import { calcularRegimeRegular, searchClassTrib } from '../src/engines/regimeRegular';
 import { calcularSimplesNacional } from '../src/engines/simplesNacional';
 import { parseNfseXml, validarXmlRtc } from '../src/engines/xmlTools';
+import { criarVerificadorAtualizacoes } from './atualizacoes';
 import { montarHealth } from './autoteste';
 
 /** Lê o XML enviado como texto (application/xml) ou como JSON { xml }. */
@@ -44,9 +45,15 @@ function rota(
   };
 }
 
+interface OpcoesApi {
+  /** Substitui o fetch usado para consultar o GitHub (usado nos testes). */
+  fetchGithub?: typeof fetch;
+}
+
 /** Cria o app Express só com a API (sem servir o front-end). */
-export function createApiApp() {
+export function createApiApp(opcoes: OpcoesApi = {}) {
   const app = express();
+  const verificarAtualizacoes = criarVerificadorAtualizacoes(opcoes.fetchGithub ?? fetch);
   app.use(express.json({ limit: '5mb' }));
   app.use(express.text({ type: ['application/xml', 'text/xml'], limit: '5mb' }));
 
@@ -54,6 +61,14 @@ export function createApiApp() {
     '/api/v1/health',
     rota('Falha ao executar os autotestes.', async (_req, res) => {
       res.json(await montarHealth());
+    })
+  );
+
+  // Só informa se há versões novas dos repositórios oficiais; não altera dados.
+  app.get(
+    '/api/v1/atualizacoes',
+    rota('Falha ao verificar atualizações.', async (_req, res) => {
+      res.json(await verificarAtualizacoes());
     })
   );
 

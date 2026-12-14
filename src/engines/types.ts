@@ -339,3 +339,25 @@ export interface SavedSimulation {
   criadoEm: string;
   payload: RegimeRegularRequest | SimplesNacionalRequest;
 }
+
+/** Situação de um repositório oficial em relação à versão usada pelo app. */
+export interface SituacaoRepositorio {
+  id: string;
+  nome: string;
+  repositorio: string;
+  /** Tag usada pelo app (src/engines/referencias.ts). */
+  tagUsada: string;
+  /** Maior tag numérica encontrada no GitHub; null se não foi possível consultar. */
+  tagMaisRecente: string | null;
+  situacao: 'atualizado' | 'nova_versao' | 'nao_verificado';
+  detalhe: string;
+}
+
+/**
+ * Resultado da consulta às tags dos repositórios oficiais no GitHub.
+ * Só informa: os dados embutidos no app NUNCA mudam por causa desta consulta.
+ */
+export interface VerificacaoAtualizacoes {
+  verificadoEm: string;
+  repositorios: SituacaoRepositorio[];
+}

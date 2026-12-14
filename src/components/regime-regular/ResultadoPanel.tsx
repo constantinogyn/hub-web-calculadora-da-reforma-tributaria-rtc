@@ -25,10 +25,10 @@ export function ResultadoPanel({ ano, ufDestino, result, loading, error, onSave 
     if (!result) return [];
     return [
       { name: 'Valor da operação', value: result.resumo.valorOperacao, color: '#94A3B8' },
-      { name: 'CBS', value: result.resumo.cbs, color: '#2563EB' },
-      { name: 'IBS Estadual', value: result.resumo.ibsEstadual, color: '#059669' },
-      { name: 'IBS Municipal', value: result.resumo.ibsMunicipal, color: '#0EA5E9' },
-      { name: 'Imposto Seletivo', value: result.resumo.impostoSeletivo, color: '#D97706' },
+      { name: 'CBS', value: result.resumo.cbs, color: '#0B4FB3' },
+      { name: 'IBS Estadual', value: result.resumo.ibsEstadual, color: '#008A34' },
+      { name: 'IBS Municipal', value: result.resumo.ibsMunicipal, color: '#FFB800' },
+      { name: 'Imposto Seletivo', value: result.resumo.impostoSeletivo, color: '#9A7200' },
     ].filter((d) => d.value > 0);
   }, [result]);
 
@@ -53,7 +53,7 @@ export function ResultadoPanel({ ano, ufDestino, result, loading, error, onSave 
   const n = result?.meta.aliquotasNominais;
   const linhas = result
     ? [
-        { rotulo: 'CBS', aliquota: n!.cbs, valor: result.resumo.cbs, cor: 'text-[#2563EB] dark:text-[#60A5FA]' },
+        { rotulo: 'CBS', aliquota: n!.cbs, valor: result.resumo.cbs, cor: 'text-[#0B4FB3] dark:text-[#8DB4F5]' },
         { rotulo: `IBS Estadual (${ufDestino})`, aliquota: n!.ibsEstadual, valor: result.resumo.ibsEstadual, cor: 'text-emerald-700 dark:text-emerald-400' },
         { rotulo: 'IBS Municipal', aliquota: n!.ibsMunicipal, valor: result.resumo.ibsMunicipal, cor: 'text-sky-700 dark:text-sky-400' },
         { rotulo: 'Imposto Seletivo (IS)', aliquota: null, valor: result.resumo.impostoSeletivo, cor: 'text-amber-700 dark:text-amber-400' },
@@ -61,7 +61,7 @@ export function ResultadoPanel({ ano, ufDestino, result, loading, error, onSave 
     : [];
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#111827]">
+    <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#0D1B36]">
       <div className="flex items-center justify-between gap-2">
         <div>
           <h2 className="text-base font-semibold text-slate-900 dark:text-white">Resultado ({ano})</h2>
@@ -110,7 +110,7 @@ export function ResultadoPanel({ ano, ufDestino, result, loading, error, onSave 
             </div>
             <div className="text-right">
               <div className="text-xs text-slate-500 dark:text-slate-400">Carga sobre o valor da operação</div>
-              <div className="mt-1 font-mono text-2xl font-bold tabular-nums text-[#2563EB] dark:text-[#60A5FA]">
+              <div className="mt-1 font-mono text-2xl font-bold tabular-nums text-[#0B4FB3] dark:text-[#8DB4F5]">
                 {formatPercentPoints(result.resumo.cargaEfetivaPercentual)}
               </div>
             </div>

@@ -66,7 +66,7 @@ const CONFERENCIAS: Conferencia[] = [
       });
       exigir(r.enquadramento.aliquotaEfetivaDasPct === 10.56, 'alíquota efetiva do DAS diferente de 10,56%');
       exigir(r.comparativo.das.valorCbs === 150 && r.comparativo.das.valorIbs === 25, 'fórmula base × pCBSSN/pIBSSN divergente');
-      return 'Fórmula com pCBSSN/pIBSSN e alíquota efetiva do DAS conferidas (as tabelas da LC 123 não são conferidas aqui).';
+      return 'Fórmula com pCBSSN/pIBSSN e alíquota efetiva do DAS conferidas (as tabelas da LC 123 são conferidas com o texto da lei nos testes automatizados, não aqui).';
     },
   },
   {
