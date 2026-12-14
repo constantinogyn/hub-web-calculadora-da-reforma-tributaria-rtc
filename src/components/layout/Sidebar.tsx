@@ -53,8 +53,8 @@ const PRIMARY_ITEMS: NavItem[] = [
   },
   {
     id: 'danfse',
-    label: 'Gerador de DANFSe',
-    subtitle: 'XML para PDF',
+    label: 'Resumo da NFS-e',
+    subtitle: 'XML para PDF (não oficial)',
     icon: FileText,
     accentClass: 'text-[#7C3AED] dark:text-[#A78BFA]',
   },
@@ -64,14 +64,14 @@ const UTILITY_ITEMS: NavItem[] = [
   {
     id: 'validador-xml',
     label: 'Validador XML',
-    subtitle: 'Conferência RTC',
+    subtitle: 'Conferência simplificada',
     icon: FileCheck2,
     accentClass: 'text-[#2563EB] dark:text-[#60A5FA]',
   },
   {
     id: 'auditoria',
-    label: 'Auditoria & Versões',
-    subtitle: 'Portaria Cotec 342',
+    label: 'Fontes e Versões',
+    subtitle: 'Origem dos dados e autotestes',
     icon: ShieldCheck,
     accentClass: 'text-[#D97706] dark:text-[#FBBF24]',
   },
@@ -145,10 +145,10 @@ export function Sidebar({
           {(!collapsed || isMobile) && (
             <div className="min-w-0">
               <div className="truncate text-sm font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap">
-                Hub RTC
+                Simulador RTC
               </div>
               <div className="truncate text-[11px] font-medium text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                RFB · RTC 2026 · MIT
+                Não oficial · reforma tributária
               </div>
             </div>
           )}
@@ -182,7 +182,7 @@ export function Sidebar({
       <nav aria-label="Navegação principal" className="flex-1 overflow-y-auto px-3 py-4">
         {(!collapsed || isMobile) && (
           <div className="mb-2 px-3 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-            Motores Oficiais
+            Simuladores
           </div>
         )}
         {renderNavList(PRIMARY_ITEMS, isMobile)}
@@ -191,7 +191,7 @@ export function Sidebar({
 
         {(!collapsed || isMobile) && (
           <div className="mb-2 px-3 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-            Compliance e Governança
+            Conferência e Transparência
           </div>
         )}
         {renderNavList(UTILITY_ITEMS, isMobile)}
@@ -200,10 +200,10 @@ export function Sidebar({
       {(!collapsed || isMobile) && (
         <div className="border-t border-slate-200 px-4 py-3 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
           <p className="font-medium text-slate-700 dark:text-slate-300">
-            Portaria Cotec nº 342/2026
+            Simulador independente
           </p>
           <p className="mt-0.5 text-[11px] leading-relaxed">
-            Base oficial RFB + Serpro · Licença MIT
+            Sem vínculo com a Receita Federal. Dados de referência dos repositórios públicos da RFB (licença MIT).
           </p>
         </div>
       )}

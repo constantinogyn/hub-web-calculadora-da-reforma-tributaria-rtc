@@ -7,14 +7,22 @@ import {
   RotateCcw,
   Trash2,
 } from 'lucide-react';
-import { TRANSITION_SCHEDULE, TRANSITION_YEARS } from '../../engines/catalog';
+import {
+  ALIQUOTAS_ESTIMADAS,
+  aliquotasOficiais,
+  FONTE_ESTIMATIVA,
+  TRANSITION_SCHEDULE,
+  TRANSITION_YEARS,
+} from '../../engines/transicao';
+import { AVISO_NAO_OFICIAL, commitCurto, referencia } from '../../engines/referencias';
+import { OrigemBadge } from '../shared/OrigemBadge';
 import type {
   CompetencyYear,
   HealthResponse,
   ModuleRoute,
   SavedSimulation,
 } from '../../engines/types';
-import { formatCurrency, formatDateTimeBr, formatPercent } from '../../utils/formatters';
+import { formatCurrency, formatDateTimeBr, formatPercentPoints } from '../../utils/formatters';
 
 interface OverviewViewProps {
   competencyYear: CompetencyYear;
@@ -38,6 +46,10 @@ export function OverviewView({
   onClearSimulations,
 }: OverviewViewProps) {
   const activeTransition = TRANSITION_SCHEDULE[competencyYear];
+  const oficiais = aliquotasOficiais(competencyYear);
+  const aliquotasAno =
+    oficiais ?? ALIQUOTAS_ESTIMADAS[competencyYear as Exclude<CompetencyYear, 2026>];
+  const origemAno = oficiais ? 'oficial' : 'estimativa';
   const progressPercent = Math.round(
     ((competencyYear - 2026) / (2033 - 2026)) * 100
   );
@@ -49,7 +61,7 @@ export function OverviewView({
       title: 'Regime Regular',
       subtitle: 'CBS, IBS e Imposto Seletivo (IS)',
       description:
-        'Apuração completa por item com busca de cClassTrib, reduções da LC 214/2025, memória de cálculo detalhada e validador XML.',
+        'Simulação por item com busca de cClassTrib na tabela oficial, reduções da LC 214/2025 e memória de cálculo. Regras reimplementadas a partir do motor oficial.',
       repo: 'ReceitaFederal/calculadora-rtc-regime-regular',
       cta: 'Abrir Calculadora',
       icon: Calculator,
@@ -63,7 +75,7 @@ export function OverviewView({
       title: 'Simples Nacional',
       subtitle: 'Apuração DAS vs. Recolhimento por Fora',
       description:
-        'Cálculo por Anexo (I a V) e RBT12 com comparativo automático de transferência de crédito B2B para o adquirente.',
+        'Estimativa por Anexo (I a V) e RBT12, comparando CBS/IBS dentro do DAS com o recolhimento por fora. Metodologia própria do app.',
       repo: 'ReceitaFederal/calculadora-rtc-simples-nacional',
       cta: 'Simular Simples',
       icon: Building2,
@@ -77,7 +89,7 @@ export function OverviewView({
       title: 'Gerador de DANFSe',
       subtitle: 'Conversão XML de NFS-e em PDF',
       description:
-        'Upload ou edição direta de XML Padrão Nacional com validação estrutural, pré-visualização A4 e geração de PDF.',
+        'Leitura de XML de NFS-e com conferência de CST/cClassTrib e de valores, e PDF auxiliar simplificado (não é o leiaute oficial).',
       repo: 'ReceitaFederal/calculadora-rtc-gerador-danfse',
       cta: 'Gerar DANFSe',
       icon: FileText,
@@ -93,15 +105,15 @@ export function OverviewView({
       <section className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-6 dark:border-slate-800 md:flex-row md:items-end">
         <div className="max-w-2xl space-y-2">
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            Reforma Tributária do Consumo · Portaria Cotec nº 342/2026 · LC 214/2025
+            Reforma Tributária do Consumo · EC 132/2023 · LC 214/2025
           </p>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
-            Hub Unificado da Calculadora RTC
+            Simulador RTC
           </h1>
           <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-            Centralize simulações de CBS, IBS e Imposto Seletivo, compare o recolhimento do
-            Simples Nacional e gere documentos auxiliares DANFSe com base nos motores oficiais
-            de código aberto da Receita Federal do Brasil.
+            Simule CBS, IBS e Imposto Seletivo, compare o recolhimento no Simples Nacional e
+            confira XML de NFS-e. Os dados de referência vêm dos repositórios abertos da Receita
+            Federal. {AVISO_NAO_OFICIAL}
           </p>
         </div>
 
@@ -124,25 +136,28 @@ export function OverviewView({
         </div>
       </section>
 
-      {/* Hero Grid — 3 Motores Oficiais */}
+      {/* Módulos do simulador */}
       <section aria-labelledby="heading-motores">
         <div className="mb-4 flex items-baseline justify-between gap-4">
           <h2 id="heading-motores" className="text-base font-semibold text-slate-900 dark:text-white">
-            Motores Oficiais da Receita Federal
+            Módulos do simulador
           </h2>
           <button
             type="button"
             onClick={() => onNavigate('auditoria')}
             className="text-xs font-medium text-[#1E3A8A] hover:underline dark:text-[#60A5FA] whitespace-nowrap"
           >
-            Ver manifesto e hashes SHA →
+            Ver fontes e versões →
           </button>
         </div>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           {engineCards.map((card) => {
             const Icon = card.icon;
-            const liveEngine = health?.engines.find((e) => e.id === card.id);
+            const ref = referencia(card.id as 'regime-regular' | 'simples-nacional' | 'gerador-danfse');
+            const autoteste = health?.autotestes.find((t) =>
+              card.id === 'gerador-danfse' ? t.id === 'danfse' : t.id === card.id
+            );
             return (
               <article
                 key={card.id}
@@ -154,11 +169,22 @@ export function OverviewView({
                       <Icon className="h-5 w-5" aria-hidden="true" />
                     </div>
                     <div className="text-right font-mono text-xs text-slate-500 dark:text-slate-400">
-                      <span className="font-semibold text-emerald-700 dark:text-emerald-400">
-                        {liveEngine?.status === 'up' ? 'Online' : 'Pronto'}
+                      <span
+                        title={autoteste?.detalhe ?? 'Autoteste ainda não executado'}
+                        className={`font-semibold ${
+                          autoteste?.status === 'ok'
+                            ? 'text-emerald-700 dark:text-emerald-400'
+                            : autoteste?.status === 'falhou'
+                              ? 'text-red-600 dark:text-red-400'
+                              : 'text-slate-500 dark:text-slate-400'
+                        }`}
+                      >
+                        {autoteste?.status === 'ok'
+                          ? 'Autoteste ok'
+                          : autoteste?.status === 'falhou'
+                            ? 'Autoteste falhou'
+                            : 'Sem autoteste'}
                       </span>
-                      <span className="mx-1.5" aria-hidden="true">·</span>
-                      <span>{liveEngine?.commitSha ?? 'pinado'}</span>
                     </div>
                   </div>
 
@@ -174,8 +200,11 @@ export function OverviewView({
                 </div>
 
                 <div className="mt-6 border-t border-slate-100 pt-4 dark:border-slate-800">
-                  <p className="truncate font-mono text-[11px] text-slate-500 dark:text-slate-400">
-                    {card.repo}
+                  <p
+                    className="truncate font-mono text-[11px] text-slate-500 dark:text-slate-400"
+                    title={`Referência: ${ref.repositorio} @ ${ref.tag} (${ref.commit})`}
+                  >
+                    Ref.: {card.repo} @ {ref.tag} · {commitCurto(ref.commit)}
                   </p>
                   <button
                     type="button"
@@ -206,11 +235,11 @@ export function OverviewView({
               Cronograma da Transição Tributária (2026–2033)
             </h2>
             <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              Selecione um ano para inspecionar as alíquotas de referência e sincronizar as calculadoras.
+              Selecione um ano para ver as alíquotas usadas e sincronizar os simuladores. Só 2026 tem alíquotas oficiais.
             </p>
           </div>
           <div className="font-mono text-xs font-semibold tabular-nums text-[#D97706] dark:text-[#FBBF24]">
-            Competência ativa: {competencyYear} · Extinção ICMS/ISS/PIS/Cofins: {activeTransition.percentualExtincaoLegado}%
+            Competência ativa: {competencyYear} · Redução de ICMS/ISS: {activeTransition.reducaoIcmsIssPercentual}%
           </div>
         </div>
 
@@ -258,34 +287,42 @@ export function OverviewView({
             <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
               {activeTransition.resumo}
             </p>
-            <p className="mt-2 font-mono text-xs text-slate-500 dark:text-slate-400">
-              Base legal: {activeTransition.marcosLegais}
-            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <OrigemBadge origem={origemAno} />
+              {!oficiais && (
+                <p className="text-xs text-amber-800 dark:text-amber-300">{FONTE_ESTIMATIVA}</p>
+              )}
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:col-span-6">
             <div className="border-t border-slate-200 pt-2.5 dark:border-slate-800">
               <div className="text-xs text-slate-500 dark:text-slate-400">CBS (Federal)</div>
               <div className="mt-1 font-mono text-lg font-bold tabular-nums text-[#2563EB] dark:text-[#60A5FA]">
-                {formatPercent(activeTransition.aliquotaCbsReferencia)}
+                {formatPercentPoints(aliquotasAno.cbs)}
               </div>
             </div>
             <div className="border-t border-slate-200 pt-2.5 dark:border-slate-800">
               <div className="text-xs text-slate-500 dark:text-slate-400">IBS Estadual</div>
               <div className="mt-1 font-mono text-lg font-bold tabular-nums text-slate-900 dark:text-white">
-                {formatPercent(activeTransition.aliquotaIbsEstadualReferencia)}
+                {formatPercentPoints(aliquotasAno.ibsEstadual)}
               </div>
             </div>
             <div className="border-t border-slate-200 pt-2.5 dark:border-slate-800">
               <div className="text-xs text-slate-500 dark:text-slate-400">IBS Municipal</div>
               <div className="mt-1 font-mono text-lg font-bold tabular-nums text-slate-900 dark:text-white">
-                {formatPercent(activeTransition.aliquotaIbsMunicipalReferencia)}
+                {formatPercentPoints(aliquotasAno.ibsMunicipal)}
               </div>
             </div>
             <div className="border-t border-slate-200 pt-2.5 dark:border-slate-800">
               <div className="text-xs text-slate-500 dark:text-slate-400">Imposto Seletivo</div>
               <div className="mt-1 font-mono text-lg font-bold tabular-nums text-slate-900 dark:text-white">
-                {activeTransition.impostoSeletivoAtivo ? 'Vigente' : 'Inativo'}
+                {activeTransition.impostoSeletivoVigente ? 'Vigente' : 'Não vigente'}
+              </div>
+              <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                {activeTransition.impostoSeletivoVigente
+                  ? 'Sem alíquota oficial: informe por item'
+                  : 'Começa em 2027'}
               </div>
             </div>
           </div>
@@ -375,6 +412,11 @@ export function OverviewView({
                     </td>
                     <td className="px-4 py-3 text-right font-mono text-xs tabular-nums text-slate-600 dark:text-slate-300">
                       {sim.anoCompetencia}
+                      {sim.origemAliquotas && sim.origemAliquotas !== 'oficial' && (
+                        <span className="ml-1 text-[10px] font-semibold text-amber-700 dark:text-amber-400">
+                          {sim.origemAliquotas === 'estimativa' ? 'est.' : 'inf.'}
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-right font-mono text-xs tabular-nums text-slate-900 dark:text-slate-100 whitespace-nowrap">
                       {formatCurrency(sim.valorOperacao)}
@@ -383,7 +425,7 @@ export function OverviewView({
                       {formatCurrency(sim.totalTributos)}
                     </td>
                     <td className="px-4 py-3 text-right font-mono text-xs tabular-nums text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                      {formatPercent(sim.cargaEfetivaPercentual, true)}
+                      {formatPercentPoints(sim.cargaEfetivaPercentual)}
                     </td>
                     <td className="px-4 py-3 font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400 whitespace-nowrap">
                       {formatDateTimeBr(sim.criadoEm)}

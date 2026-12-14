@@ -76,3 +76,6 @@ export const AVISO_NAO_OFICIAL =
 
 export const POLITICA_ARREDONDAMENTO =
   'HALF_EVEN (ABNT NBR 5891), conta decimal exata; valores com 2 casas e alíquotas com até 4 casas, como na ADR003 do motor oficial';
+
+export const AVISO_PDF_DANFSE =
+  'Documento auxiliar SIMPLIFICADO gerado por simulador independente. NÃO segue o leiaute oficial da DANFSe e não tem valor fiscal.';

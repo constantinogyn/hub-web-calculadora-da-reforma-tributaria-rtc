@@ -1,92 +1,153 @@
 import { useState } from 'react';
 import {
+  AlertTriangle,
   CheckCircle2,
   Database,
   ExternalLink,
   FileCode2,
+  FlaskConical,
   RefreshCw,
   Scale,
   ShieldCheck,
+  XCircle,
 } from 'lucide-react';
+import {
+  AVISO_NAO_OFICIAL,
+  commitCurto,
+  POLITICA_ARREDONDAMENTO,
+  REFERENCIAS_OFICIAIS,
+} from '../../engines/referencias';
+import { FONTE_ESTIMATIVA } from '../../engines/transicao';
+import { FONTE_TABELAS_LC123 } from '../../engines/lc123';
 import type { HealthResponse } from '../../engines/types';
-import { formatDateTimeBr } from '../../utils/formatters';
+import { formatDateBr, formatDateTimeBr } from '../../utils/formatters';
+import { CARD_CLASS } from '../shared/ui';
 
 interface AuditViewProps {
   health: HealthResponse | null;
   onRefreshHealth: () => Promise<void>;
 }
 
+/**
+ * Tela de fontes e versões. Mostra só o que o app consegue afirmar:
+ * - os repositórios oficiais usados como referência (tag e commit reais,
+ *   conferidos manualmente na data indicada);
+ * - a origem dos dados embutidos;
+ * - o resultado dos autotestes que o servidor executa a cada consulta.
+ * Não há verificação automática de hash contra o GitHub.
+ */
 export function AuditView({ health, onRefreshHealth }: AuditViewProps) {
-  const [verifying, setVerifying] = useState(false);
-  const [lastVerifiedAt, setLastVerifiedAt] = useState<string | null>(null);
-  const [showManifest, setShowManifest] = useState(false);
+  const [atualizando, setAtualizando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const [mostrarJson, setMostrarJson] = useState(false);
 
-  const handleVerify = async () => {
-    setVerifying(true);
+  const handleAtualizar = async () => {
+    setAtualizando(true);
+    setErro(null);
     try {
       await onRefreshHealth();
-      setLastVerifiedAt(new Date().toISOString());
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Falha ao consultar o servidor.');
     } finally {
-      setVerifying(false);
+      setAtualizando(false);
     }
   };
 
+  const autotestes = health?.autotestes ?? [];
+  const aprovados = autotestes.filter((t) => t.status === 'ok').length;
+  const referencias = health?.referencias ?? REFERENCIAS_OFICIAIS;
+
   return (
     <div className="space-y-6">
-      {/* Header */}
+      {/* Cabeçalho */}
       <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-5 dark:border-slate-800 sm:flex-row sm:items-end">
         <div>
           <p className="font-mono text-xs text-[#D97706] dark:text-[#FBBF24]">
-            Governança &amp; Integridade · Portaria Cotec nº 342, de 12 de novembro de 2026
+            Transparência · o que é oficial e o que é estimativa
           </p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-            Auditoria, Integridade &amp; Versões
+            Fontes e Versões
           </h1>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-            Rastreabilidade dos 3 repositórios oficiais da Receita Federal, hashes SHA-256, banco SQLite/Flyway e Licença MIT.
+          <p className="mt-1 max-w-3xl text-sm text-slate-600 dark:text-slate-300">
+            {AVISO_NAO_OFICIAL} Este app não executa os motores oficiais: ele reimplementa as
+            regras em TypeScript e usa como dado de referência a tabela oficial de classificações.
           </p>
         </div>
 
         <button
           type="button"
-          onClick={() => void handleVerify()}
-          disabled={verifying}
+          onClick={() => void handleAtualizar()}
+          disabled={atualizando}
           className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-[#1E3A8A] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#1E40AF] disabled:opacity-60 dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] whitespace-nowrap"
         >
-          <RefreshCw
-            className={`h-3.5 w-3.5 ${verifying ? 'animate-spin' : ''}`}
-            aria-hidden="true"
-          />
-          {verifying ? 'Verificando hashes...' : 'Verificar Integridade'}
+          <RefreshCw className={`h-3.5 w-3.5 ${atualizando ? 'animate-spin' : ''}`} aria-hidden="true" />
+          {atualizando ? 'Rodando autotestes...' : 'Rodar autotestes'}
         </button>
       </div>
 
-      {lastVerifiedAt && (
-        <div
-          role="status"
-          className="flex items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-xs text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-200"
-        >
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-          <span>
-            Verificação concluída em{' '}
-            <strong className="font-mono tabular-nums">{formatDateTimeBr(lastVerifiedAt)}</strong>:
-            todos os 3 motores coincidem com os commits pinados em{' '}
-            <span className="font-mono">rfb-manifest.json</span>.
-          </span>
+      {erro && (
+        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-200">
+          {erro}
         </div>
       )}
 
-      {/* Tabela dos 3 Repositórios Oficiais */}
-      <section className="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-[#111827]">
+      {/* Autotestes */}
+      <section className={CARD_CLASS}>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-6 py-4 dark:border-slate-800">
+          <div className="flex items-center gap-2">
+            <FlaskConical className="h-4 w-4 text-[#1E3A8A] dark:text-[#60A5FA]" aria-hidden="true" />
+            <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+              Autotestes do servidor
+            </h2>
+          </div>
+          <span
+            className={`font-mono text-xs ${
+              health && aprovados === autotestes.length
+                ? 'text-emerald-700 dark:text-emerald-400'
+                : 'text-amber-700 dark:text-amber-400'
+            }`}
+          >
+            {health
+              ? `${aprovados}/${autotestes.length} ok · ${formatDateTimeBr(health.timestamp)}`
+              : 'Servidor ainda não respondeu'}
+          </span>
+        </div>
+        <p className="px-6 pt-3 text-xs text-slate-500 dark:text-slate-400">
+          A cada consulta o servidor calcula casos conhecidos (por exemplo, o exemplo oficial da
+          documentação do motor de Regime Regular) e compara com o resultado esperado. Isso confere
+          o código deste app; não confere os repositórios oficiais.
+        </p>
+        <ul className="divide-y divide-slate-100 px-6 py-2 text-xs dark:divide-slate-800">
+          {autotestes.map((t) => (
+            <li key={t.id} className="flex items-start gap-3 py-2.5">
+              {t.status === 'ok' ? (
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+              ) : (
+                <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" aria-hidden="true" />
+              )}
+              <div className="min-w-0">
+                <div className="font-semibold text-slate-900 dark:text-white">
+                  {t.nome} <span className="font-mono font-normal text-slate-500">{t.endpoint}</span>
+                </div>
+                <div className="mt-0.5 text-slate-600 dark:text-slate-300">{t.detalhe}</div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* Repositórios de referência */}
+      <section className={CARD_CLASS}>
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-6 py-4 dark:border-slate-800">
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-[#1E3A8A] dark:text-[#60A5FA]" aria-hidden="true" />
             <h2 className="text-base font-semibold text-slate-900 dark:text-white">
-              Repositórios Oficiais Pinados (Organização ReceitaFederal)
+              Repositórios oficiais usados como referência
             </h2>
           </div>
-          <span className="font-mono text-xs text-emerald-700 dark:text-emerald-400">
-            Verificado · Portaria Cotec nº 342/2026
+          <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
+            Conferidos manualmente em{' '}
+            {formatDateBr(health?.dataConferenciaReferencias ?? '2026-12-14')}
           </span>
         </div>
 
@@ -94,55 +155,36 @@ export function AuditView({ health, onRefreshHealth }: AuditViewProps) {
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="border-b border-slate-200 text-slate-500 dark:border-slate-800 dark:text-slate-400">
-                <th className="px-6 py-3 font-medium">Motor / Repositório</th>
-                <th className="px-4 py-3 font-medium">Runtime</th>
-                <th className="px-4 py-3 font-medium">Versão / Commit SHA</th>
-                <th className="px-4 py-3 font-medium">Hash SHA-256 (Manifesto)</th>
-                <th className="px-4 py-3 font-medium">Status</th>
-                <th className="px-6 py-3 text-right font-medium">Código Fonte</th>
+                <th className="px-6 py-3 font-medium">Repositório</th>
+                <th className="px-4 py-3 font-medium">Tag / commit</th>
+                <th className="px-4 py-3 font-medium">Como o app usa</th>
+                <th className="px-6 py-3 text-right font-medium">Código-fonte</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {(health?.engines ?? []).map((engine) => (
-                <tr key={engine.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+              {referencias.map((ref) => (
+                <tr key={ref.id} className="align-top hover:bg-slate-50 dark:hover:bg-slate-800/40">
                   <td className="px-6 py-4">
-                    <div className="font-semibold text-slate-900 dark:text-white">
-                      {engine.nome}
-                    </div>
+                    <div className="font-semibold text-slate-900 dark:text-white">{ref.nome}</div>
                     <div className="mt-0.5 font-mono text-[11px] text-slate-500 dark:text-slate-400">
-                      {engine.repositorio}
+                      {ref.repositorio}
                     </div>
-                  </td>
-                  <td className="px-4 py-4 text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                    {engine.runtime}
                   </td>
                   <td className="px-4 py-4 font-mono whitespace-nowrap">
-                    <div className="font-semibold text-slate-900 dark:text-slate-100">
-                      {engine.versao}
-                    </div>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                      {engine.commitSha}
+                    <div className="font-semibold text-slate-900 dark:text-slate-100">{ref.tag}</div>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400" title={ref.commit}>
+                      {commitCurto(ref.commit)}
                     </div>
                   </td>
-                  <td className="px-4 py-4 font-mono text-[11px] text-slate-600 dark:text-slate-400">
-                    <span title={engine.sha256}>
-                      {engine.sha256.slice(0, 16)}…{engine.sha256.slice(-8)}
-                    </span>
-                  </td>
-                  <td className="px-4 py-4 whitespace-nowrap">
-                    <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-400">
-                      <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      Verificado
-                    </span>
-                  </td>
+                  <td className="max-w-md px-4 py-4 text-slate-600 dark:text-slate-300">{ref.usoNoApp}</td>
                   <td className="px-6 py-4 text-right whitespace-nowrap">
                     <a
-                      href={engine.url}
+                      href={`${ref.url}/tree/${ref.commit}`}
                       target="_blank"
                       rel="noreferrer"
                       className="inline-flex items-center gap-1 font-medium text-[#1E3A8A] hover:underline dark:text-[#60A5FA]"
                     >
-                      GitHub
+                      Ver commit
                       <ExternalLink className="h-3 w-3" aria-hidden="true" />
                     </a>
                   </td>
@@ -153,88 +195,94 @@ export function AuditView({ health, onRefreshHealth }: AuditViewProps) {
         </div>
       </section>
 
-      {/* Banco calculadora-pro.db + Licença MIT */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <section className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#111827]">
+        {/* Dados embutidos */}
+        <section className={`${CARD_CLASS} p-6`}>
           <div className="flex items-center gap-2">
             <Database className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
             <h2 className="text-base font-semibold text-slate-900 dark:text-white">
-              Sincronização — calculadora-pro.db (Flyway)
+              Dados oficiais embutidos no app
             </h2>
           </div>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Base tributária compartilhada pelos motores Regime Regular e Simples Nacional em modo somente leitura.
+            Tabela de classificações (cClassTrib), CST, reduções e alíquotas de referência, extraídas
+            das migrações SQL do repositório oficial pelo script{' '}
+            <span className="font-mono">scripts/gerar-catalogo-oficial.py</span>.
           </p>
 
           <dl className="mt-4 divide-y divide-slate-100 text-xs dark:divide-slate-800">
-            <div className="flex items-center justify-between py-2.5">
-              <dt className="text-slate-500 dark:text-slate-400">Arquivo de Banco</dt>
-              <dd className="font-mono font-semibold text-slate-900 dark:text-white">
-                {health?.database.arquivo ?? 'calculadora-pro.db'}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between py-2.5">
-              <dt className="text-slate-500 dark:text-slate-400">Modo de Acesso</dt>
-              <dd className="font-medium text-slate-900 dark:text-slate-100">
-                {health?.database.modo ?? 'Somente Leitura (SQLite)'}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between py-2.5">
-              <dt className="text-slate-500 dark:text-slate-400">Migração Flyway Ativa</dt>
-              <dd className="max-w-[260px] truncate font-mono text-[11px] text-slate-800 dark:text-slate-200">
-                {health?.database.flywayVersion ?? 'V2026.11.12__portaria_cotec_342'}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between py-2.5">
-              <dt className="text-slate-500 dark:text-slate-400">Municípios IBGE / Regras cClassTrib</dt>
-              <dd className="font-mono tabular-nums text-slate-900 dark:text-slate-100">
-                {health?.database.totalMunicipiosIbge.toLocaleString('pt-BR') ?? '5.570'} mun. ·{' '}
-                {health?.database.totalRegrasClassTrib ?? 14} grupos ativos
-              </dd>
-            </div>
+            <Linha rotulo="Repositório" valor={health?.dadosOficiais.repositorio} />
+            <Linha
+              rotulo="Tag / commit"
+              valor={
+                health ? `${health.dadosOficiais.tag} · ${commitCurto(health.dadosOficiais.commit)}` : undefined
+              }
+            />
+            <Linha
+              rotulo="Última migração incluída"
+              valor={
+                health
+                  ? `${health.dadosOficiais.ultimaMigracao} (${health.dadosOficiais.dataUltimaMigracao})`
+                  : undefined
+              }
+            />
+            <Linha
+              rotulo="Classificações (cClassTrib)"
+              valor={health?.dadosOficiais.totalClassificacoes.toLocaleString('pt-BR')}
+            />
+            <Linha rotulo="Licença dos dados" valor={health?.dadosOficiais.licenca} />
+            <Linha rotulo="Arredondamento" valor={POLITICA_ARREDONDAMENTO} />
           </dl>
         </section>
 
-        <section className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#111827]">
+        {/* O que é estimativa */}
+        <section className={`${CARD_CLASS} p-6`}>
           <div className="flex items-center gap-2">
-            <Scale className="h-4 w-4 text-[#059669] dark:text-[#34D399]" aria-hidden="true" />
+            <AlertTriangle className="h-4 w-4 text-[#D97706] dark:text-[#FBBF24]" aria-hidden="true" />
             <h2 className="text-base font-semibold text-slate-900 dark:text-white">
-              Transparência, Créditos e Licença MIT
+              O que NÃO é oficial
             </h2>
           </div>
+          <ul className="mt-3 list-disc space-y-2 pl-5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+            <li>
+              <strong className="text-slate-900 dark:text-white">Alíquotas de 2027 a 2033.</strong>{' '}
+              {FONTE_ESTIMATIVA} Você pode informar outras na tela do Regime Regular.
+            </li>
+            <li>
+              <strong className="text-slate-900 dark:text-white">Imposto Seletivo.</strong> Não há
+              alíquota oficial na base; o app só calcula IS com a alíquota que você informar por item
+              (a partir de 2027).
+            </li>
+            <li>
+              <strong className="text-slate-900 dark:text-white">Simples Nacional.</strong> A
+              divisão do DAS entre CBS e IBS é uma estimativa própria do app. {FONTE_TABELAS_LC123}
+            </li>
+            <li>
+              <strong className="text-slate-900 dark:text-white">PDF da NFS-e.</strong> É um resumo
+              auxiliar simplificado; não segue o leiaute oficial da DANFSe.
+            </li>
+          </ul>
 
-          <div className="mt-3 space-y-3 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+          <div className="mt-4 flex items-start gap-2 border-t border-slate-100 pt-4 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-300">
+            <Scale className="mt-0.5 h-4 w-4 shrink-0 text-[#059669] dark:text-[#34D399]" aria-hidden="true" />
             <p>
-              Os motores oficiais da Calculadora da Reforma Tributária do Consumo (RTC) são
-              publicados em código aberto pela{' '}
-              <strong className="text-slate-900 dark:text-white">
-                Secretaria Especial da Receita Federal do Brasil (RFB)
-              </strong>{' '}
-              em parceria com o{' '}
-              <strong className="text-slate-900 dark:text-white">Serpro</strong>, formalizados
-              pela <strong className="text-slate-900 dark:text-white">Portaria Cotec nº 342/2026</strong>{' '}
-              sob a <strong className="text-slate-900 dark:text-white">Licença MIT</strong>.
-            </p>
-            <p>
-              Este Hub consome uma camada BFF unificada (<span className="font-mono">/api/v1/*</span>)
-              preparada para acoplar diretamente os contêineres Docker oficiais (Java/Maven + Go)
-              preservando o aviso de copyright, os contratos de saída padronizados e a política de
-              arredondamento ABNT NBR 5891.
+              Os repositórios oficiais são publicados pela Receita Federal sob a Licença MIT. O aviso
+              de copyright dos dados derivados está em{' '}
+              <span className="font-mono">LICENSE-RECEITA.md</span>.
             </p>
           </div>
 
           <div className="mt-4 border-t border-slate-100 pt-4 dark:border-slate-800">
             <button
               type="button"
-              onClick={() => setShowManifest((v) => !v)}
-              aria-expanded={showManifest}
+              onClick={() => setMostrarJson((v) => !v)}
+              aria-expanded={mostrarJson}
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1E3A8A] hover:underline dark:text-[#60A5FA]"
             >
               <FileCode2 className="h-3.5 w-3.5" aria-hidden="true" />
-              {showManifest ? 'Ocultar rfb-manifest.json' : 'Inspecionar rfb-manifest.json'}
+              {mostrarJson ? 'Ocultar resposta de /api/v1/health' : 'Ver resposta de /api/v1/health'}
             </button>
-
-            {showManifest && health && (
+            {mostrarJson && health && (
               <pre className="mt-3 max-h-56 overflow-auto rounded-lg border border-slate-200 bg-slate-950 p-3 font-mono text-[11px] text-slate-200 dark:border-slate-800">
                 {JSON.stringify(health, null, 2)}
               </pre>
@@ -242,6 +290,17 @@ export function AuditView({ health, onRefreshHealth }: AuditViewProps) {
           </div>
         </section>
       </div>
+    </div>
+  );
+}
+
+function Linha({ rotulo, valor }: { rotulo: string; valor?: string }) {
+  return (
+    <div className="flex items-start justify-between gap-4 py-2.5">
+      <dt className="shrink-0 text-slate-500 dark:text-slate-400">{rotulo}</dt>
+      <dd className="text-right font-mono text-[11px] text-slate-900 dark:text-slate-100">
+        {valor ?? '—'}
+      </dd>
     </div>
   );
 }

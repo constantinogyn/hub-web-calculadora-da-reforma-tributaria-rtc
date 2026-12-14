@@ -7,11 +7,11 @@ export function formatCurrency(value: number): string {
   }).format(value);
 }
 
-export function formatPercent(decimalRate: number, alreadyPercent = false): string {
-  const pct = alreadyPercent ? decimalRate : decimalRate * 100;
+/** Formata um percentual já em pontos percentuais (8.8 → "8,80%"; 3.5249 → "3,5249%"). */
+export function formatPercentPoints(pct: number): string {
   return `${pct.toLocaleString('pt-BR', {
     minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+    maximumFractionDigits: 4,
   })}%`;
 }
 
@@ -37,4 +37,10 @@ export function downloadTextFile(filename: string, content: string, mimeType: st
   link.click();
   document.body.removeChild(link);
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Formata uma data ISO "AAAA-MM-DD" como "DD/MM/AAAA" sem passar por fuso horário. */
+export function formatDateBr(isoDate: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(isoDate);
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : isoDate;
 }

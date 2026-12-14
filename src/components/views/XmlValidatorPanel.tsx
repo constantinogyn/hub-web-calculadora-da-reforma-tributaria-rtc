@@ -63,7 +63,7 @@ export function XmlValidatorPanel() {
               Documento Fiscal XML (NF-e / NFC-e / NFS-e)
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Valide as tags &lt;IBSCBS&gt;, CST, cClassTrib e cálculos aritméticos contra o motor oficial.
+              Confere a presença do grupo &lt;IBSCBS&gt;, CST e cClassTrib na tabela oficial e a conta base × alíquota. Não valida contra o esquema (XSD) nem as regras de rejeição oficiais.
             </p>
           </div>
         </div>
@@ -152,7 +152,7 @@ export function XmlValidatorPanel() {
           className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#1E3A8A] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#1E40AF] disabled:opacity-60 dark:bg-[#2563EB] dark:hover:bg-[#3B82F6]"
         >
           <Play className="h-4 w-4" aria-hidden="true" />
-          {loading ? 'Validando contra motor RTC...' : 'Validar Documento XML'}
+          {loading ? 'Validando...' : 'Validar Documento XML'}
         </button>
       </div>
 
@@ -162,12 +162,12 @@ export function XmlValidatorPanel() {
           <div className="flex items-center gap-2">
             <FileCode2 className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
             <h2 className="text-base font-semibold text-slate-900 dark:text-white">
-              Relatório de Conformidade RTC
+              Relatório da Conferência
             </h2>
           </div>
           {result && (
             <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
-              {result.meta.engine} · {result.meta.commitSha}
+              Validador simplificado (não oficial)
             </span>
           )}
         </div>

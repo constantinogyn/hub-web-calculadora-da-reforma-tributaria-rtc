@@ -1,12 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Sidebar } from './components/layout/Sidebar';
 import { Topbar } from './components/layout/Topbar';
 import { AuditView } from './components/views/AuditView';
-import { DanfseView } from './components/views/DanfseView';
 import { OverviewView } from './components/views/OverviewView';
-import { RegimeRegularView } from './components/views/RegimeRegularView';
-import { SimplesNacionalView } from './components/views/SimplesNacionalView';
-import { XmlValidatorPanel } from './components/views/XmlValidatorPanel';
 import type {
   CompetencyYear,
   HealthResponse,
@@ -16,12 +12,28 @@ import type {
   SimplesNacionalRequest,
 } from './engines/types';
 import { fetchHealth } from './utils/api';
+import { AVISO_NAO_OFICIAL } from './engines/referencias';
+import { ViewHeader } from './components/shared/ViewHeader';
 import {
   loadSavedTheme,
   loadSimulations,
   saveSimulationList,
   saveTheme,
 } from './utils/storage';
+
+// Telas carregadas sob demanda: cada uma vira um arquivo separado no build.
+const RegimeRegularView = lazy(() =>
+  import('./components/regime-regular/RegimeRegularView').then((m) => ({ default: m.RegimeRegularView }))
+);
+const SimplesNacionalView = lazy(() =>
+  import('./components/simples-nacional/SimplesNacionalView').then((m) => ({ default: m.SimplesNacionalView }))
+);
+const DanfseView = lazy(() =>
+  import('./components/danfse/DanfseView').then((m) => ({ default: m.DanfseView }))
+);
+const XmlValidatorPanel = lazy(() =>
+  import('./components/views/XmlValidatorPanel').then((m) => ({ default: m.XmlValidatorPanel }))
+);
 
 export default function App() {
   const [activeRoute, setActiveRoute] = useState<ModuleRoute>('visao-geral');
@@ -52,16 +64,14 @@ export default function App() {
   }, [activeRoute]);
 
   const refreshHealth = useCallback(async () => {
-    try {
-      const data = await fetchHealth();
-      setHealth(data);
-    } catch {
-      // Keep previous health state if request fails transiently
-    }
+    const data = await fetchHealth();
+    setHealth(data);
   }, []);
 
   useEffect(() => {
-    void refreshHealth();
+    // Na carga inicial, uma falha só deixa o indicador sem resposta; a tela
+    // "Fontes e versões" mostra o erro quando o usuário roda os autotestes.
+    refreshHealth().catch(() => undefined);
   }, [refreshHealth]);
 
   const handleSaveSimulation = (sim: SavedSimulation) => {
@@ -120,6 +130,9 @@ export default function App() {
         />
 
         <main className="mx-auto w-full max-w-[1360px] flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          <Suspense
+            fallback={<p className="py-10 text-center text-sm text-slate-500">Carregando…</p>}
+          >
           {activeRoute === 'visao-geral' && (
             <OverviewView
               competencyYear={competencyYear}
@@ -153,17 +166,11 @@ export default function App() {
 
           {activeRoute === 'validador-xml' && (
             <div className="space-y-6">
-              <div className="border-b border-slate-200 pb-5 dark:border-slate-800">
-                <p className="font-mono text-xs text-[#2563EB] dark:text-[#60A5FA]">
-                  ReceitaFederal/calculadora-rtc-regime-regular · Validação Documental
-                </p>
-                <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-                  Validador de Documentos Fiscais XML (RTC)
-                </h1>
-                <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-                  Inspecione tags &lt;IBSCBS&gt;, códigos CST/cClassTrib e conferência matemática de CBS e IBS em NF-e, NFC-e e NFS-e.
-                </p>
-              </div>
+              <ViewHeader
+                titulo="Validador de XML (CBS/IBS)"
+                descricao="Confere as tags <IBSCBS>, os códigos CST/cClassTrib contra a tabela oficial e a conta base × alíquota em NF-e, NFC-e e NFS-e. Não substitui o validador da SEFAZ ou do ambiente nacional."
+                referenciaId="regime-regular"
+              />
               <XmlValidatorPanel />
             </div>
           )}
@@ -171,19 +178,18 @@ export default function App() {
           {activeRoute === 'auditoria' && (
             <AuditView health={health} onRefreshHealth={refreshHealth} />
           )}
+          </Suspense>
         </main>
 
         <footer className="no-print border-t border-slate-200 bg-white px-4 py-4 text-xs text-slate-500 dark:border-slate-800 dark:bg-[#111827] dark:text-slate-400 sm:px-6">
           <div className="mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-2">
-            <span>
-              Hub Calculadora RTC · Baseado nos repositórios oficiais da Receita Federal do Brasil e Serpro (Portaria Cotec nº 342/2026)
-            </span>
+            <span>{AVISO_NAO_OFICIAL}</span>
             <button
               type="button"
               onClick={() => setActiveRoute('auditoria')}
               className="font-medium text-slate-700 hover:underline dark:text-slate-300"
             >
-              Licença MIT · Verificar Integridade
+              Fontes e versões
             </button>
           </div>
         </footer>

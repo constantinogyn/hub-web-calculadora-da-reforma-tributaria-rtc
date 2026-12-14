@@ -1,5 +1,5 @@
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
-import { NOME_APP } from './referencias';
+import { AVISO_PDF_DANFSE, NOME_APP } from './referencias';
 import { NAO_INFORMADO, type DanfseMetadata } from './types';
 
 function sanitizeWinAnsi(text: string): string {
@@ -38,9 +38,6 @@ function wrapText(text: string, maxChars: number): string[] {
 function fmtPct(value: number | null): string {
   return value === null ? 'n/i' : `${value.toFixed(2)}%`;
 }
-
-export const AVISO_PDF_DANFSE =
-  'Documento auxiliar SIMPLIFICADO gerado por simulador independente. NÃO segue o leiaute oficial da DANFSe e não tem valor fiscal.';
 
 export async function generateDanfsePdf(meta: DanfseMetadata): Promise<Uint8Array> {
   const pdfDoc = await PDFDocument.create();

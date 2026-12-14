@@ -1,5 +1,5 @@
-import { Calendar, CheckCircle2, Menu, Moon, Sun } from 'lucide-react';
-import { TRANSITION_YEARS } from '../../engines/catalog';
+import { AlertTriangle, Calendar, CheckCircle2, Menu, Moon, Sun } from 'lucide-react';
+import { TRANSITION_YEARS } from '../../engines/transicao';
 import type { CompetencyYear, HealthResponse, ModuleRoute } from '../../engines/types';
 
 interface TopbarProps {
@@ -17,9 +17,9 @@ const ROUTE_LABELS: Record<ModuleRoute, string> = {
   'visao-geral': 'Visão Geral',
   'regime-regular': 'Regime Regular (CBS, IBS e IS)',
   'simples-nacional': 'Simples Nacional',
-  danfse: 'Gerador de DANFSe',
-  'validador-xml': 'Validador XML (RTC)',
-  auditoria: 'Auditoria & Versões',
+  danfse: 'Resumo da NFS-e (PDF não oficial)',
+  'validador-xml': 'Validador XML (simplificado)',
+  auditoria: 'Fontes e Versões',
 };
 
 export function Topbar({
@@ -32,8 +32,9 @@ export function Topbar({
   health,
   onOpenAudit,
 }: TopbarProps) {
-  const enginesUp = health?.engines.filter((e) => e.status === 'up').length ?? 0;
-  const totalEngines = health?.engines.length ?? 3;
+  const testesOk = health?.autotestes.filter((a) => a.status === 'ok').length ?? 0;
+  const totalTestes = health?.autotestes.length ?? 0;
+  const todosOk = health !== null && testesOk === totalTestes;
 
   return (
     <header className="no-print sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-slate-200 bg-white/95 px-4 backdrop-blur-sm dark:border-slate-800 dark:bg-[#111827]/95 sm:px-6">
@@ -49,7 +50,7 @@ export function Topbar({
 
         <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 text-sm">
           <span className="hidden font-medium text-slate-500 dark:text-slate-400 sm:inline whitespace-nowrap">
-            Hub RTC
+            Simulador RTC
           </span>
           <span className="hidden text-slate-400 dark:text-slate-600 sm:inline" aria-hidden="true">
             /
@@ -85,18 +86,19 @@ export function Topbar({
           </select>
         </div>
 
-        {/* Status dos 3 motores (link funcional para Auditoria, sem ponto pulsante decorativo) */}
+        {/* Resultado dos autotestes do servidor (link para Fontes e Versões) */}
         <button
           type="button"
           onClick={onOpenAudit}
           className="hidden items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 md:inline-flex whitespace-nowrap shrink-0"
         >
-          <CheckCircle2
-            className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400"
-            aria-hidden="true"
-          />
+          {todosOk ? (
+            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+          ) : (
+            <AlertTriangle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+          )}
           <span className="tabular-nums">
-            {health ? `${enginesUp}/${totalEngines} motores ativos` : 'Verificando motores'}
+            {health ? `Autotestes: ${testesOk}/${totalTestes} ok` : 'Autotestes indisponíveis'}
           </span>
         </button>
 
