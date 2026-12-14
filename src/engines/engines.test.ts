@@ -206,6 +206,29 @@ test('2027 em diante sem alíquotas informadas: estimativa sinalizada', () => {
   assert.deepEqual([r.itens[1].cbs.valor, r.itens[1].ibsEstadual.valor, r.itens[1].ibsMunicipal.valor], [35.2, 56.8, 14]);
 });
 
+test('alíquota informada prevalece sobre a alíquota zero da tabela oficial, como no motor oficial', () => {
+  // 550001 (Suspensão, tipo "Sem alíquota") e 200022 (tipo "Padrão") têm expressão de alíquota "0".
+  // No motor oficial (CalculoCbsIbsService), a alíquota nominal informada prevalece sobre
+  // a expressão fixa "0".
+  const itens = [item('550001', '550', 1000), item('200022', '200', 1000)];
+  const informada = calcularRegimeRegular(operacao(2027, itens, { aliquotasNominais: { cbs: 8.8, ibsEstadual: 0.1, ibsMunicipal: 0.05 } }));
+  const [suspensao, foraZfm] = informada.itens;
+  assert.deepEqual([suspensao.cbs.valor, suspensao.ibsEstadual.valor, suspensao.ibsMunicipal.valor], [88, 1, 0.5]);
+  // 200022 também tem redução oficial de 100%, aplicada depois da alíquota
+  // (expressão da alíquota efetiva: aliquota × (1 − percentualReducao)): continua zero.
+  assert.equal(foraZfm.cbs.aliquotaPct, 8.8);
+  assert.equal(foraZfm.cbs.reducaoPct, 100);
+  assert.equal(foraZfm.totalTributos, 0);
+  assert.equal(informada.meta.avisos.filter((a) => /prevalece/.test(a.mensagem)).length, 2);
+
+  // Sem alíquotas informadas (estimativa do app), a tabela oficial manda: zero.
+  const estimada = calcularRegimeRegular(operacao(2027, itens));
+  for (const it of estimada.itens) assert.equal(it.totalTributos, 0);
+  // Em 2026 não se pode informar alíquotas: continua zero.
+  const em2026 = calcularRegimeRegular(operacao(2026, itens));
+  for (const it of em2026.itens) assert.equal(it.totalTributos, 0);
+});
+
 test('informar alíquotas em 2026 é recusado, como no motor oficial', () => {
   const erro = erroDe(() =>
     calcularRegimeRegular(operacao(2026, [item('000001', '000', 100)], { aliquotasNominais: INFORMADAS_EXEMPLO }))

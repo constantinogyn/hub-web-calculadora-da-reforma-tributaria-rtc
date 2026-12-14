@@ -34,8 +34,13 @@ os motores oficiais (Java e Go).
 | PDF da NFS-e | **Não oficial.** Resumo simplificado, sem o leiaute da DANFSe. |
 | Arredondamento | Segue a ADR003 do motor oficial: conta decimal exata, arredondamento HALF_EVEN, valores com 2 casas e alíquotas com até 4 casas. |
 
-Diferença conhecida: para classificações "sem alíquota" ou com alíquota zero, o app usa 0
-mesmo quando você informa alíquotas (no motor oficial a alíquota informada prevaleceria).
+Classificações "sem alíquota" ou com alíquota zero na tabela oficial (por exemplo, suspensão,
+CST 550): sem alíquotas informadas o valor é zero; a partir de 2027, se você informar
+alíquotas, elas prevalecem, como no motor oficial. Reduções oficiais (por exemplo, 100%)
+continuam valendo depois disso. O resultado mostra um aviso nesses casos.
+
+No Simples Nacional, a metodologia de estimativa (CBS/IBS dentro do DAS, inclusive zero em
+2026) foi aprovada pelo responsável pelo projeto, mas continua sendo estimativa sem fonte oficial.
 
 ## Como rodar no Windows
 

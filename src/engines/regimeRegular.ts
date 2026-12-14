@@ -82,18 +82,22 @@ function aliquotaDoItem(
   origemOperacao: OrigemAliquotas,
   data: string
 ): AliquotaItem {
-  // A expressão oficial da alíquota é "0" ou o tipo é "Sem alíquota".
+  // Alíquota informada pelo usuário (só a partir de 2027) prevalece sobre
+  // qualquer tipo de alíquota, inclusive "Sem alíquota" e expressão "0",
+  // como no motor oficial (CalculoCbsIbsService: "A alíquota nominal
+  // informada prevalece sobre uma expressão fixa persistida, como \"0\"").
+  if (origemOperacao === 'informada') {
+    return { nominal: Decimal.of(nominais[chave]), origem: 'informada' };
+  }
+  // Sem alíquota informada: expressão oficial "0" ou tipo "Sem alíquota" dão zero.
   if (tratamento.aliquotaZero || classificacao.tipoAliquota === 'Sem alíquota') {
     return { nominal: Decimal.ZERO, origem: 'zero' };
   }
   const tipo = classificacao.codigo === '510001' ? 'Padrão' : classificacao.tipoAliquota;
   if (tipo === 'Fixa' || tipo === 'Uniforme setorial') {
     const fixa = percentualVigente(classificacao.aliquotasFixas, tributo, data);
-    if (fixa !== null && origemOperacao !== 'informada') {
+    if (fixa !== null) {
       return { nominal: Decimal.of(fixa), origem: 'fixa-oficial' };
-    }
-    if (origemOperacao === 'informada') {
-      return { nominal: Decimal.of(nominais[chave]), origem: 'informada' };
     }
     throw new ErroValidacaoCalculo(
       'ALIQUOTA_NAO_PUBLICADA',
@@ -255,6 +259,13 @@ export function calcularRegimeRegular(input: RegimeRegularRequest): RegimeRegula
         fundamentacaoLegal: fundamentacao,
       });
     } else {
+      const zeroNaTabela = tratamento.aliquotaZero || classificacao.tipoAliquota === 'Sem alíquota';
+      if (zeroNaTabela && resolvidas.origem === 'informada') {
+        avisos.push({
+          tipo: 'informada',
+          mensagem: `Item ${indice + 1}: o cClassTrib ${classificacao.codigo} (${tratamento.descricao}) tem alíquota zero na tabela oficial, mas a alíquota informada prevalece, como no motor oficial. Sem alíquotas informadas, o valor seria zero.`,
+        });
+      }
       for (const { chave, tributo, nome } of TRIBUTOS) {
         const aliquota = aliquotaDoItem(classificacao, tratamento, tributo, chave, nominais, resolvidas.origem, data);
         const reducao = tratamento.possuiReducao
@@ -269,7 +280,11 @@ export function calcularRegimeRegular(input: RegimeRegularRequest): RegimeRegula
         if (aliquota.origem === 'zero') formula += ' (alíquota zero pela tabela oficial)';
         if (aliquota.origem === 'fixa-oficial') formula += ' (alíquota fixa da tabela oficial)';
         if (aliquota.origem === 'estimativa') formula += ' (alíquota ESTIMADA)';
-        if (aliquota.origem === 'informada') formula += ' (alíquota informada)';
+        if (aliquota.origem === 'informada') {
+          formula += zeroNaTabela
+            ? ' (alíquota informada; prevalece sobre a alíquota zero da tabela oficial)'
+            : ' (alíquota informada)';
+        }
         if (tratamento.diferimentoPercentual !== null) {
           formula += ` → calculado R$ ${fmt(r.valor.valorCalculado)}, diferido ${fmtPct(tratamento.diferimentoPercentual)} (R$ ${fmt(r.valor.valorDiferido)})`;
         }
