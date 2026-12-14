@@ -12,7 +12,9 @@ import { createApiApp } from './server/app';
  */
 const producao = process.argv.includes('--production') || process.env.NODE_ENV === 'production';
 const PORT = Number(process.env.PORT ?? 3000);
-const HOST = process.env.HOST ?? '127.0.0.1';
+// No Render (que define RENDER=true) o app precisa aceitar conexões de fora;
+// no seu computador, por segurança, só do próprio computador.
+const HOST = process.env.HOST ?? (process.env.RENDER ? '0.0.0.0' : '127.0.0.1');
 
 async function iniciar() {
   const app = createApiApp();
