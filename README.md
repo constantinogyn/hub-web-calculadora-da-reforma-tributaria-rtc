@@ -142,13 +142,20 @@ Se preferir criar sem o Blueprint (**New +** → **Web Service**), use:
 | Campo | Valor |
 |---|---|
 | Runtime | Node |
-| Build Command | `npm ci && npm run build` |
+| Build Command | `npm ci --include=dev && npm run build` |
 | Start Command | `npm start` |
 | Variável de ambiente | `HOST` = `0.0.0.0` |
 | Health Check Path | `/api/v1/ping` |
 
-Não defina `NODE_ENV=production` no build: ele impede a instalação das ferramentas
-usadas para montar o app.
+Se a publicação falhar, abra a aba **Logs** (ou **Events** → clique no deploy que
+falhou) e procure as últimas linhas em vermelho. Erros comuns:
+
+| Mensagem | O que fazer |
+|---|---|
+| `vite: not found` | O Build Command precisa ter `--include=dev`, como na tabela acima. |
+| `No open ports detected` / `Port scan timeout` | Confira se o Start Command é `npm start` (não `node server.ts`). |
+| `Pasta dist/ não encontrada` | O Build Command precisa terminar com `&& npm run build`. |
+| `Cannot find module` ou `Unsupported engine` | Defina a variável `NODE_VERSION` = `22.12.0` na aba **Environment**. |
 
 ## Estrutura
 
