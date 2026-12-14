@@ -1,14 +1,26 @@
-# Aviso de Licença MIT e Créditos Oficiais — Receita Federal do Brasil
+# Licença dos dados de referência da Receita Federal
 
-Este aplicativo faz referência e mantém compatibilidade de contratos, regras tributárias e transparência com os repositórios oficiais de código aberto publicados pela **Secretaria Especial da Receita Federal do Brasil (RFB)** em parceria com o **Serpro**, formalizados pela **Portaria Cotec nº 342, de 12 de novembro de 2026**:
+Este simulador **não é oficial** e não tem vínculo com a Receita Federal do Brasil.
 
-- `ReceitaFederal/calculadora-rtc-regime-regular`
-- `ReceitaFederal/calculadora-rtc-simples-nacional`
-- `ReceitaFederal/calculadora-rtc-gerador-danfse`
+Ele usa como **dado de referência** conteúdo dos repositórios públicos abaixo,
+publicados pela Receita Federal sob a Licença MIT:
+
+| Repositório | Tag | Commit | Uso neste app |
+| --- | --- | --- | --- |
+| [ReceitaFederal/calculadora-rtc-regime-regular](https://github.com/ReceitaFederal/calculadora-rtc-regime-regular) | 1.7.3 | `354241487cc78173aa4836084b4a29c4da29d353` | Tabela de cClassTrib, CST, reduções e alíquotas de referência, extraída das migrações SQL para `src/engines/data/cclasstrib-oficial.json`; exemplo de XML em `src/engines/__fixtures__/` |
+| [ReceitaFederal/calculadora-rtc-simples-nacional](https://github.com/ReceitaFederal/calculadora-rtc-simples-nacional) | 1.0.2 | `f90b6525e6d5823e784baecfc6fef0ad2f04b74f` | Só consulta (fórmula e arredondamento). Nenhum arquivo copiado. |
+| [ReceitaFederal/calculadora-rtc-gerador-danfse](https://github.com/ReceitaFederal/calculadora-rtc-gerador-danfse) | 1.0.0 | `8d79e6b2f7fad6375340afcb51c85ed370c64a14` | Só consulta. Nenhum arquivo copiado. |
+
+As versões estão centralizadas em `src/engines/referencias.ts`.
+
+O aviso de licença abaixo é o dos três repositórios (texto idêntico nos três) e
+se aplica aos dados e ao exemplo de XML derivados deles:
 
 ---
 
-## MIT License
+MIT License
+
+Copyright (c) 2026 Receita Federal do Brasil
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

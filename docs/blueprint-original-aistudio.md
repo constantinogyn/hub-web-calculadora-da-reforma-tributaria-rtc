@@ -1,3 +1,11 @@
+> **Nota (revisão de 2026-12):** este é o documento de planejamento original,
+> gerado no Google AI Studio. Ele foi mantido só como histórico e **não descreve o
+> app atual**. Várias afirmações dele não se confirmaram: a "Portaria Cotec nº
+> 342/2026" não foi encontrada em fonte oficial; o app não executa os motores
+> oficiais; e os commits e hashes citados eram fictícios. Veja o README e a tela
+> "Fontes e versões" para a situação real. O arquivo saiu de `public/` para não
+> ser servido junto com o site.
+
 # Blueprint de Desenvolvimento: Hub Web — Calculadora da Reforma Tributária (RTC)
 
 > **Documento de Especificação Técnica, Arquitetura e Design (PRD + Guia de Implementação)**  

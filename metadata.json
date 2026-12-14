@@ -1,6 +1,5 @@
 {
-  "name": "Hub Calculadora RTC — Receita Federal",
-  "description": "Hub unificado da Calculadora da Reforma Tributária do Consumo (RTC): Regime Regular (CBS, IBS e IS), Simples Nacional, Validador XML, Gerador de DANFSe e Auditoria Portaria Cotec nº 342/2026.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "name": "Simulador RTC (não oficial)",
+  "description": "Simulador independente e não oficial da Reforma Tributária do Consumo: CBS, IBS e IS, Simples Nacional, conferência de XML e resumo em PDF de NFS-e. Sem vínculo com a Receita Federal.",
+  "requestFramePermissions": []
 }
