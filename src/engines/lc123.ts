@@ -1,3 +1,4 @@
+import { Decimal } from './decimal';
 import type { AnexoSimples } from './types';
 
 /**
@@ -11,21 +12,20 @@ import type { AnexoSimples } from './types';
  * CBS e IBS (pCBSSN e pIBSSN) publicadas pelo PGDAS-D. As tabelas abaixo
  * foram transcritas do texto da lei e servem só para ESTIMATIVAS.
  *
- * Conferência (2026-12-14):
- * - limites das faixas, alíquotas nominais e parcelas a deduzir dos 5 anexos
- *   (30 linhas) conferem com tabelas publicadas por fontes secundárias
- *   (sites de contabilidade, enviadas pelo responsável pelo projeto);
- * - os PERCENTUAIS DE REPARTIÇÃO (IRPJ, CSLL, Cofins, PIS, CPP, ICMS/ISS),
- *   que são os usados na estimativa de CBS/IBS, ainda NÃO foram conferidos
- *   com o texto oficial (site do Planalto inacessível no ambiente de
- *   desenvolvimento). Confira antes de usar em decisões.
+ * Conferência (2026-12-14): todas as células (limites, alíquotas nominais,
+ * parcelas a deduzir e percentuais de repartição dos 5 anexos, 300 valores)
+ * conferem com o texto compilado da LC 123/2006 publicado no Planalto
+ * (www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm, arquivo HTML enviado
+ * pelo responsável pelo projeto), na redação da LC 155/2016.
  *
- * Limitação conhecida: os ajustes de teto do ISS na 5ª faixa do Anexo III
- * (e equivalentes) não são aplicados.
+ * Teto do ISS (nota (*) dos Anexos III e IV): aplicado por
+ * `reparticaoAplicavel`. Não aplicado: a transferência da "diferença
+ * centesimal" ao tributo de maior percentual (art. 18, § 1º-B, II), que
+ * afeta só o arredondamento de cada percentual efetivo.
  */
 
 export const FONTE_TABELAS_LC123 =
-  'LC 123/2006, Anexos I a V (redação da LC 155/2016) — transcrição do app. Faixas, alíquotas nominais e parcelas a deduzir conferidas com fontes secundárias; percentuais de repartição ainda não conferidos com o texto oficial';
+  'LC 123/2006, Anexos I a V (redação da LC 155/2016), conferidos com o texto compilado do Planalto em 14/12/2026';
 
 export interface ReparticaoFaixa {
   irpj: number;
@@ -156,4 +156,59 @@ export const SIMPLES_ANEXOS: Record<AnexoSimples, SimplesAnexoInfo> = {
 export function encontrarFaixa(anexo: AnexoSimples, rbt12: number): SimplesBracket {
   const faixas = SIMPLES_ANEXOS[anexo].faixas;
   return faixas.find((f) => rbt12 <= f.limiteSuperior) ?? faixas[faixas.length - 1];
+}
+
+/**
+ * Nota (*) dos Anexos III e IV da LC 123/2006: "O percentual efetivo máximo
+ * devido ao ISS será de 5%, transferindo-se a diferença, de forma
+ * proporcional, aos tributos federais da mesma faixa". Na 5ª faixa, acima do
+ * limiar, cada tributo federal = (alíquota efetiva − 5%) × coeficiente, e o
+ * ISS fica fixo em 5%.
+ */
+const TETO_ISS: Partial<Record<AnexoSimples, { limiarPct: string; coeficientes: Partial<ReparticaoFaixa> }>> = {
+  III: { limiarPct: '14.92537', coeficientes: { irpj: 6.02, csll: 5.26, cofins: 19.28, pis: 4.18, cpp: 65.26 } },
+  IV: { limiarPct: '12.5', coeficientes: { irpj: 31.33, csll: 32, cofins: 30.13, pis: 6.54 } },
+};
+
+const PERCENTUAL_MAXIMO_ISS = 5;
+
+export interface ReparticaoAplicavel {
+  /** Participação de cada tributo no DAS, em % da alíquota efetiva. */
+  reparticao: Record<keyof ReparticaoFaixa, Decimal>;
+  tetoIssAplicado: boolean;
+  /** Texto para a memória de cálculo quando o teto é aplicado. */
+  descricaoTeto?: string;
+}
+
+/** Repartição a usar na faixa, já com o teto do ISS quando ele se aplica. */
+export function reparticaoAplicavel(
+  anexo: AnexoSimples,
+  faixa: SimplesBracket,
+  aliquotaEfetivaPct: Decimal
+): ReparticaoAplicavel {
+  const tabela = Object.fromEntries(
+    Object.entries(faixa.reparticao).map(([k, v]) => [k, Decimal.of(v)])
+  ) as Record<keyof ReparticaoFaixa, Decimal>;
+  const teto = TETO_ISS[anexo];
+  if (!teto || faixa.faixa !== 5 || aliquotaEfetivaPct.compare(teto.limiarPct) <= 0) {
+    return { reparticao: tabela, tetoIssAplicado: false };
+  }
+  const efetiva = aliquotaEfetivaPct;
+  const excedente = efetiva.minus(PERCENTUAL_MAXIMO_ISS);
+  const parte = (coef: number | undefined) =>
+    coef ? excedente.times(coef).dividedBy(efetiva) : Decimal.ZERO;
+  const c = teto.coeficientes;
+  return {
+    reparticao: {
+      irpj: parte(c.irpj),
+      csll: parte(c.csll),
+      cofins: parte(c.cofins),
+      pis: parte(c.pis),
+      cpp: parte(c.cpp),
+      ipi: Decimal.ZERO,
+      icmsIss: Decimal.of(PERCENTUAL_MAXIMO_ISS).times(100).dividedBy(efetiva),
+    },
+    tetoIssAplicado: true,
+    descricaoTeto: `Teto do ISS (LC 123/2006, Anexo ${anexo}, nota (*)): alíquota efetiva acima de ${teto.limiarPct.replace('.', ',')}% na 5ª faixa, ISS fixo em 5% e o excedente (alíquota efetiva − 5%) repartido entre os tributos federais.`,
+  };
 }

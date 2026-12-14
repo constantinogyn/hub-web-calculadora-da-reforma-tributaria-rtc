@@ -6,6 +6,7 @@ import { CLASSIFICACOES, ErroValidacaoCalculo, buscarClassificacao } from './cla
 import { generateDanfsePdf } from './danfsePdf';
 import { Decimal, roundHalfEven } from './decimal';
 import { SIMPLES_ANEXOS } from './lc123';
+import lc123Planalto from './__fixtures__/lc123-anexos-planalto.json';
 import { REFERENCIAS_OFICIAIS, referencia } from './referencias';
 import { calcularRegimeRegular } from './regimeRegular';
 import { calcularSimplesNacional } from './simplesNacional';
@@ -442,4 +443,63 @@ test('PDF auxiliar é gerado e se identifica como não oficial', async () => {
   const pdf = await generateDanfsePdf(parsed.metadata!);
   assert.equal(new TextDecoder().decode(pdf.slice(0, 5)), '%PDF-');
   assert.ok(pdf.byteLength > 1000);
+});
+
+test('tabelas da LC 123 do app conferem com o texto compilado do Planalto (300 valores)', () => {
+  let conferidos = 0;
+  for (const [anexo, faixasLei] of Object.entries(lc123Planalto.anexos)) {
+    const faixasApp = SIMPLES_ANEXOS[anexo as keyof typeof SIMPLES_ANEXOS].faixas;
+    assert.equal(faixasApp.length, faixasLei.length);
+    faixasLei.forEach((lei, i) => {
+      const app = faixasApp[i];
+      assert.equal(app.limiteSuperior, lei.limiteSuperior, `Anexo ${anexo} faixa ${i + 1}: limite`);
+      assert.equal(app.aliquotaNominalPct, lei.aliquotaNominalPct, `Anexo ${anexo} faixa ${i + 1}: alíquota`);
+      assert.equal(app.parcelaDeduzir, lei.parcelaDeduzir, `Anexo ${anexo} faixa ${i + 1}: dedução`);
+      assert.deepEqual(app.reparticao, lei.reparticao, `Anexo ${anexo} faixa ${i + 1}: repartição`);
+      conferidos += 3 + Object.keys(lei.reparticao).length;
+    });
+  }
+  assert.equal(conferidos, 300);
+});
+
+function simples(anexo: 'III' | 'IV', rbt12: number, ano: 2027 | 2029 = 2029) {
+  return calcularSimplesNacional({
+    anoCompetencia: ano,
+    anexo,
+    rbt12,
+    valorOperacao: 10000,
+    modalidade: 'das',
+    ufDestino: 'SP',
+    cClassTrib: '000001',
+  });
+}
+
+test('teto do ISS de 5% na 5ª faixa do Anexo III (nota (*) da LC 123)', () => {
+  // RBT12 3.000.000: (3.000.000 × 21% − 125.640) ÷ 3.000.000 = 16,812% (> 14,92537%)
+  const r = simples('III', 3000000);
+  assert.equal(r.enquadramento.aliquotaEfetivaDasPct, 16.812);
+  // ISS fixo em 5% da receita: em 2029, 10% do ISS vira IBS → 10.000 × 5% × 10% = 50,00
+  assert.equal(r.comparativo.das.valorIbs, 50);
+  // PIS+Cofins = (16,812% − 5%) × (19,28% + 4,18%) = 11,812% × 23,46%
+  // → 10.000 × 11,812% × 23,46% = 277,1095 → 277,11
+  assert.equal(r.comparativo.das.valorCbs, 277.11);
+  assert.ok(r.meta.avisos.some((a) => /Teto do ISS/.test(a.mensagem)));
+});
+
+test('teto do ISS de 5% na 5ª faixa do Anexo IV', () => {
+  // (3.000.000 × 22% − 183.780) ÷ 3.000.000 = 15,874% (> 12,5%)
+  const r = simples('IV', 3000000);
+  assert.equal(r.enquadramento.aliquotaEfetivaDasPct, 15.874);
+  assert.equal(r.comparativo.das.valorIbs, 50);
+  // (15,874% − 5%) × (30,13% + 6,54%) → 10.000 × 10,874% × 36,67% = 398,74958 → 398,75
+  assert.equal(r.comparativo.das.valorCbs, 398.75);
+});
+
+test('abaixo do limiar o teto do ISS não se aplica', () => {
+  // (1.900.000 × 21% − 125.640) ÷ 1.900.000 = 14,38737% (≤ 14,92537%): repartição da tabela
+  const r = simples('III', 1900000);
+  assert.equal(r.enquadramento.participacaoIcmsIssPct, 33.5);
+  assert.ok(!r.meta.avisos.some((a) => /Teto do ISS/.test(a.mensagem)));
+  // 10.000 × 14,3874% × 33,5% × 10% = 48,197... → 48,20
+  assert.equal(r.comparativo.das.valorIbs, 48.2);
 });

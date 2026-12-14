@@ -6,3 +6,10 @@
   commit 354241487cc78173aa4836084b4a29c4da29d353), licença MIT,
   Copyright (c) 2026 Receita Federal do Brasil. Os dados (empresas, CNPJs)
   são fictícios no próprio arquivo oficial.
+- `lc123-anexos-planalto.json`: limites das faixas, alíquotas nominais,
+  parcelas a deduzir e percentuais de repartição dos Anexos I a V da
+  LC 123/2006 (redação da LC 155/2016), extraídos automaticamente do texto
+  compilado publicado no Planalto
+  (www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm, arquivo HTML salvo em
+  2026-12-14). Ignora os trechos riscados (redações revogadas). Serve para
+  conferir, nos testes, a tabela digitada em `src/engines/lc123.ts`.

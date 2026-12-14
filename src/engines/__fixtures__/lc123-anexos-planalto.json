@@ -1,0 +1,435 @@
+{
+ "fonte": "Texto compilado da LC 123/2006 (www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm), Anexos I a V na redação da LC 155/2016. Extraído em 2026-12-14 do arquivo HTML enviado pelo responsável pelo projeto; valores em %, \"-\" da lei = 0.",
+ "anexos": {
+  "I": [
+   {
+    "limiteSuperior": 180000,
+    "aliquotaNominalPct": 4,
+    "parcelaDeduzir": 0,
+    "reparticao": {
+     "irpj": 5.5,
+     "csll": 3.5,
+     "cofins": 12.74,
+     "pis": 2.76,
+     "cpp": 41.5,
+     "ipi": 0,
+     "icmsIss": 34
+    }
+   },
+   {
+    "limiteSuperior": 360000,
+    "aliquotaNominalPct": 7.3,
+    "parcelaDeduzir": 5940,
+    "reparticao": {
+     "irpj": 5.5,
+     "csll": 3.5,
+     "cofins": 12.74,
+     "pis": 2.76,
+     "cpp": 41.5,
+     "ipi": 0,
+     "icmsIss": 34
+    }
+   },
+   {
+    "limiteSuperior": 720000,
+    "aliquotaNominalPct": 9.5,
+    "parcelaDeduzir": 13860,
+    "reparticao": {
+     "irpj": 5.5,
+     "csll": 3.5,
+     "cofins": 12.74,
+     "pis": 2.76,
+     "cpp": 42,
+     "ipi": 0,
+     "icmsIss": 33.5
+    }
+   },
+   {
+    "limiteSuperior": 1800000,
+    "aliquotaNominalPct": 10.7,
+    "parcelaDeduzir": 22500,
+    "reparticao": {
+     "irpj": 5.5,
+     "csll": 3.5,
+     "cofins": 12.74,
+     "pis": 2.76,
+     "cpp": 42,
+     "ipi": 0,
+     "icmsIss": 33.5
+    }
+   },
+   {
+    "limiteSuperior": 3600000,
+    "aliquotaNominalPct": 14.3,
+    "parcelaDeduzir": 87300,
+    "reparticao": {
+     "irpj": 5.5,
+     "csll": 3.5,
+     "cofins": 12.74,
+     "pis": 2.76,
+     "cpp": 42,
+     "ipi": 0,
+     "icmsIss": 33.5
+    }
+   },
+   {
+    "limiteSuperior": 4800000,
+    "aliquotaNominalPct": 19,
+    "parcelaDeduzir": 378000,
+    "reparticao": {
+     "irpj": 13.5,
+     "csll": 10,
+     "cofins": 28.27,
+     "pis": 6.13,
+     "cpp": 42.1,
+     "ipi": 0,
+     "icmsIss": 0
+    }
+   }
+  ],
+  "II": [
+   {
+    "limiteSuperior": 180000,
+    "aliquotaNominalPct": 4.5,
+    "parcelaDeduzir": 0,
+    "reparticao": {
+     "irpj": 5.5,
+     "csll": 3.5,
+     "cofins": 11.51,
+     "pis": 2.49,
+     "cpp": 37.5,
+     "ipi": 7.5,
+     "icmsIss": 32
+    }
+   },
+   {
+    "limiteSuperior": 360000,
+    "aliquotaNominalPct": 7.8,
+    "parcelaDeduzir": 5940,
+    "reparticao": {
+     "irpj": 5.5,
+     "csll": 3.5,
+     "cofins": 11.51,
+     "pis": 2.49,
+     "cpp": 37.5,
+     "ipi": 7.5,
+     "icmsIss": 32
+    }
+   },
+   {
+    "limiteSuperior": 720000,
+    "aliquotaNominalPct": 10,
+    "parcelaDeduzir": 13860,
+    "reparticao": {
+     "irpj": 5.5,
+     "csll": 3.5,
+     "cofins": 11.51,
+     "pis": 2.49,
+     "cpp": 37.5,
+     "ipi": 7.5,
+     "icmsIss": 32
+    }
+   },
+   {
+    "limiteSuperior": 1800000,
+    "aliquotaNominalPct": 11.2,
+    "parcelaDeduzir": 22500,
+    "reparticao": {
+     "irpj": 5.5,
+     "csll": 3.5,
+     "cofins": 11.51,
+     "pis": 2.49,
+     "cpp": 37.5,
+     "ipi": 7.5,
+     "icmsIss": 32
+    }
+   },
+   {
+    "limiteSuperior": 3600000,
+    "aliquotaNominalPct": 14.7,
+    "parcelaDeduzir": 85500,
+    "reparticao": {
+     "irpj": 5.5,
+     "csll": 3.5,
+     "cofins": 11.51,
+     "pis": 2.49,
+     "cpp": 37.5,
+     "ipi": 7.5,
+     "icmsIss": 32
+    }
+   },
+   {
+    "limiteSuperior": 4800000,
+    "aliquotaNominalPct": 30,
+    "parcelaDeduzir": 720000,
+    "reparticao": {
+     "irpj": 8.5,
+     "csll": 7.5,
+     "cofins": 20.96,
+     "pis": 4.54,
+     "cpp": 23.5,
+     "ipi": 35,
+     "icmsIss": 0
+    }
+   }
+  ],
+  "III": [
+   {
+    "limiteSuperior": 180000,
+    "aliquotaNominalPct": 6,
+    "parcelaDeduzir": 0,
+    "reparticao": {
+     "irpj": 4,
+     "csll": 3.5,
+     "cofins": 12.82,
+     "pis": 2.78,
+     "cpp": 43.4,
+     "ipi": 0,
+     "icmsIss": 33.5
+    }
+   },
+   {
+    "limiteSuperior": 360000,
+    "aliquotaNominalPct": 11.2,
+    "parcelaDeduzir": 9360,
+    "reparticao": {
+     "irpj": 4,
+     "csll": 3.5,
+     "cofins": 14.05,
+     "pis": 3.05,
+     "cpp": 43.4,
+     "ipi": 0,
+     "icmsIss": 32
+    }
+   },
+   {
+    "limiteSuperior": 720000,
+    "aliquotaNominalPct": 13.5,
+    "parcelaDeduzir": 17640,
+    "reparticao": {
+     "irpj": 4,
+     "csll": 3.5,
+     "cofins": 13.64,
+     "pis": 2.96,
+     "cpp": 43.4,
+     "ipi": 0,
+     "icmsIss": 32.5
+    }
+   },
+   {
+    "limiteSuperior": 1800000,
+    "aliquotaNominalPct": 16,
+    "parcelaDeduzir": 35640,
+    "reparticao": {
+     "irpj": 4,
+     "csll": 3.5,
+     "cofins": 13.64,
+     "pis": 2.96,
+     "cpp": 43.4,
+     "ipi": 0,
+     "icmsIss": 32.5
+    }
+   },
+   {
+    "limiteSuperior": 3600000,
+    "aliquotaNominalPct": 21,
+    "parcelaDeduzir": 125640,
+    "reparticao": {
+     "irpj": 4,
+     "csll": 3.5,
+     "cofins": 12.82,
+     "pis": 2.78,
+     "cpp": 43.4,
+     "ipi": 0,
+     "icmsIss": 33.5
+    }
+   },
+   {
+    "limiteSuperior": 4800000,
+    "aliquotaNominalPct": 33,
+    "parcelaDeduzir": 648000,
+    "reparticao": {
+     "irpj": 35,
+     "csll": 15,
+     "cofins": 16.03,
+     "pis": 3.47,
+     "cpp": 30.5,
+     "ipi": 0,
+     "icmsIss": 0
+    }
+   }
+  ],
+  "IV": [
+   {
+    "limiteSuperior": 180000,
+    "aliquotaNominalPct": 4.5,
+    "parcelaDeduzir": 0,
+    "reparticao": {
+     "irpj": 18.8,
+     "csll": 15.2,
+     "cofins": 17.67,
+     "pis": 3.83,
+     "cpp": 0,
+     "ipi": 0,
+     "icmsIss": 44.5
+    }
+   },
+   {
+    "limiteSuperior": 360000,
+    "aliquotaNominalPct": 9,
+    "parcelaDeduzir": 8100,
+    "reparticao": {
+     "irpj": 19.8,
+     "csll": 15.2,
+     "cofins": 20.55,
+     "pis": 4.45,
+     "cpp": 0,
+     "ipi": 0,
+     "icmsIss": 40
+    }
+   },
+   {
+    "limiteSuperior": 720000,
+    "aliquotaNominalPct": 10.2,
+    "parcelaDeduzir": 12420,
+    "reparticao": {
+     "irpj": 20.8,
+     "csll": 15.2,
+     "cofins": 19.73,
+     "pis": 4.27,
+     "cpp": 0,
+     "ipi": 0,
+     "icmsIss": 40
+    }
+   },
+   {
+    "limiteSuperior": 1800000,
+    "aliquotaNominalPct": 14,
+    "parcelaDeduzir": 39780,
+    "reparticao": {
+     "irpj": 17.8,
+     "csll": 19.2,
+     "cofins": 18.9,
+     "pis": 4.1,
+     "cpp": 0,
+     "ipi": 0,
+     "icmsIss": 40
+    }
+   },
+   {
+    "limiteSuperior": 3600000,
+    "aliquotaNominalPct": 22,
+    "parcelaDeduzir": 183780,
+    "reparticao": {
+     "irpj": 18.8,
+     "csll": 19.2,
+     "cofins": 18.08,
+     "pis": 3.92,
+     "cpp": 0,
+     "ipi": 0,
+     "icmsIss": 40
+    }
+   },
+   {
+    "limiteSuperior": 4800000,
+    "aliquotaNominalPct": 33,
+    "parcelaDeduzir": 828000,
+    "reparticao": {
+     "irpj": 53.5,
+     "csll": 21.5,
+     "cofins": 20.55,
+     "pis": 4.45,
+     "cpp": 0,
+     "ipi": 0,
+     "icmsIss": 0
+    }
+   }
+  ],
+  "V": [
+   {
+    "limiteSuperior": 180000,
+    "aliquotaNominalPct": 15.5,
+    "parcelaDeduzir": 0,
+    "reparticao": {
+     "irpj": 25,
+     "csll": 15,
+     "cofins": 14.1,
+     "pis": 3.05,
+     "cpp": 28.85,
+     "ipi": 0,
+     "icmsIss": 14
+    }
+   },
+   {
+    "limiteSuperior": 360000,
+    "aliquotaNominalPct": 18,
+    "parcelaDeduzir": 4500,
+    "reparticao": {
+     "irpj": 23,
+     "csll": 15,
+     "cofins": 14.1,
+     "pis": 3.05,
+     "cpp": 27.85,
+     "ipi": 0,
+     "icmsIss": 17
+    }
+   },
+   {
+    "limiteSuperior": 720000,
+    "aliquotaNominalPct": 19.5,
+    "parcelaDeduzir": 9900,
+    "reparticao": {
+     "irpj": 24,
+     "csll": 15,
+     "cofins": 14.92,
+     "pis": 3.23,
+     "cpp": 23.85,
+     "ipi": 0,
+     "icmsIss": 19
+    }
+   },
+   {
+    "limiteSuperior": 1800000,
+    "aliquotaNominalPct": 20.5,
+    "parcelaDeduzir": 17100,
+    "reparticao": {
+     "irpj": 21,
+     "csll": 15,
+     "cofins": 15.74,
+     "pis": 3.41,
+     "cpp": 23.85,
+     "ipi": 0,
+     "icmsIss": 21
+    }
+   },
+   {
+    "limiteSuperior": 3600000,
+    "aliquotaNominalPct": 23,
+    "parcelaDeduzir": 62100,
+    "reparticao": {
+     "irpj": 23,
+     "csll": 12.5,
+     "cofins": 14.1,
+     "pis": 3.05,
+     "cpp": 23.85,
+     "ipi": 0,
+     "icmsIss": 23.5
+    }
+   },
+   {
+    "limiteSuperior": 4800000,
+    "aliquotaNominalPct": 30.5,
+    "parcelaDeduzir": 540000,
+    "reparticao": {
+     "irpj": 35,
+     "csll": 15.5,
+     "cofins": 16.44,
+     "pis": 3.56,
+     "cpp": 29.5,
+     "ipi": 0,
+     "icmsIss": 0
+    }
+   }
+  ]
+ }
+}

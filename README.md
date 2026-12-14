@@ -30,7 +30,7 @@ os motores oficiais (Java e Go).
 | Alíquotas de 2026 (CBS 0,9%, IBS estadual 0,1%, IBS municipal 0%) | **Oficial** — tabela de alíquotas de referência da base oficial. |
 | Alíquotas de 2027 a 2033 | **Estimativa do app.** A base oficial removeu esses valores (migrações V0053 e V0056). Na tela você pode usar a estimativa ou informar as suas. Todo resultado mostra a origem. |
 | Imposto Seletivo | **Sem alíquota oficial.** O app só calcula IS com a alíquota que você informar, a partir de 2027. |
-| Simples Nacional | **Estimativa do app.** Nas tabelas da LC 123/2006, as faixas, alíquotas nominais e parcelas a deduzir foram conferidas com fontes secundárias (sites de contabilidade); os **percentuais de repartição** entre os tributos ainda **não foram conferidos** com o texto oficial. A divisão do DAS entre CBS e IBS é uma metodologia própria. Se você informar as alíquotas pCBSSN e pIBSSN do PGDAS-D, o app usa a fórmula oficial. |
+| Simples Nacional | **Estimativa do app.** As tabelas da LC 123/2006 (faixas, alíquotas, deduções e repartição entre os tributos, inclusive o teto de 5% do ISS dos Anexos III e IV) foram **conferidas com o texto compilado da lei no Planalto**, e um teste automático refaz essa conferência. A divisão do DAS entre CBS e IBS a partir de 2027 continua sendo uma metodologia própria do app, sem fonte oficial. Se você informar as alíquotas pCBSSN e pIBSSN do PGDAS-D, o app usa a fórmula oficial. |
 | PDF da NFS-e | **Não oficial.** Resumo simplificado, sem o leiaute da DANFSe. |
 | Arredondamento | Segue a ADR003 do motor oficial: conta decimal exata, arredondamento HALF_EVEN, valores com 2 casas e alíquotas com até 4 casas. |
 
