@@ -1,6 +1,7 @@
 {
   "name": "hub-calculadora-rtc",
   "private": true,
+  "license": "MIT",
   "version": "0.2.0",
   "description": "Simulador independente (não oficial) de CBS, IBS e IS da Reforma Tributária do Consumo, com dados de referência dos repositórios públicos da Receita Federal.",
   "type": "module",
