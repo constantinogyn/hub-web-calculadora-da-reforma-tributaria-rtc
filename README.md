@@ -107,9 +107,53 @@ set PORT=8080&& npm run dev
 Para aceitar conexões de outras máquinas (por exemplo, no Google AI Studio ou Cloud Run),
 use `HOST=0.0.0.0` da mesma forma.
 
+## Publicar na internet (Render)
+
+Assim qualquer pessoa abre o app por um link, sem instalar nada. O projeto já vem
+com o arquivo `render.yaml`, que diz ao Render como montar e iniciar o app.
+
+1. Crie uma conta em [render.com](https://render.com) usando **Sign in with GitHub**.
+2. No painel, clique em **New +** → **Blueprint**.
+3. Escolha este repositório (se ele não aparecer, clique em **Configure GitHub** e
+   libere o acesso a ele).
+4. O Render lê o `render.yaml` e mostra o serviço `simulador-rtc` no plano **Free**.
+   Ele pergunta o valor de `RTC_GITHUB_TOKEN`: pode deixar em branco (veja abaixo).
+5. Clique em **Apply** (ou **Deploy Blueprint**). A primeira montagem leva alguns minutos.
+6. Quando aparecer **Live**, o link fica no topo da página do serviço, algo como
+   `https://simulador-rtc.onrender.com` (o nome final pode mudar se já existir).
+
+Depois disso, **cada merge na `main` publica a nova versão sozinho**.
+
+Bom saber:
+
+- **Plano grátis "dorme"**: depois de uns 15 minutos sem acesso, o primeiro acesso
+  seguinte demora cerca de 1 minuto para abrir. Depois fica normal.
+- **Nada é guardado no servidor**: os cálculos acontecem na hora e não ficam salvos.
+- **Aviso de versão nova (opcional)**: o Render divide o endereço de internet com
+  outros sites, e o GitHub limita consultas sem login. Se o aviso aparecer como
+  "Não verificado", crie um token em GitHub → Settings → Developer settings →
+  Personal access tokens → **Fine-grained tokens**, com acesso só a
+  **Public repositories** e nenhuma permissão extra, e cole em
+  `RTC_GITHUB_TOKEN` na aba **Environment** do serviço no Render. Nunca coloque o
+  token em arquivo do projeto.
+
+Se preferir criar sem o Blueprint (**New +** → **Web Service**), use:
+
+| Campo | Valor |
+|---|---|
+| Runtime | Node |
+| Build Command | `npm ci && npm run build` |
+| Start Command | `npm start` |
+| Variável de ambiente | `HOST` = `0.0.0.0` |
+| Health Check Path | `/api/v1/ping` |
+
+Não defina `NODE_ENV=production` no build: ele impede a instalação das ferramentas
+usadas para montar o app.
+
 ## Estrutura
 
 ```
+render.yaml               # configuração para publicar no Render
 server.ts                 # inicia o servidor (Vite em desenvolvimento, dist em produção)
 server/app.ts             # rotas da API /api/v1/*
 server/autoteste.ts       # autotestes mostrados em "Fontes e Versões"
@@ -144,5 +188,9 @@ Para atualizar de fato (tarefa de quem mantém o app):
 ## Licença
 
 Os dados e o XML de exemplo derivados dos repositórios da Receita Federal seguem a
-Licença MIT deles; veja [LICENSE-RECEITA.md](LICENSE-RECEITA.md). O código deste app
-ainda não tem um arquivo de licença próprio.
+Licença MIT deles; veja [LICENSE-RECEITA.md](LICENSE-RECEITA.md).
+
+O código deste app é aberto, sob a Licença MIT; veja [LICENSE](LICENSE). Qualquer
+pessoa pode usar, copiar, modificar e até vender, desde que mantenha o aviso de
+licença. O software é fornecido "como está", sem garantia: os resultados são
+simulações e não substituem a apuração oficial nem um profissional.
