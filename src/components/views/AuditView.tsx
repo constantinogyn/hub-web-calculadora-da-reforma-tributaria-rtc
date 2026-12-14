@@ -19,13 +19,14 @@ import {
 } from '../../engines/referencias';
 import { FONTE_ESTIMATIVA } from '../../engines/transicao';
 import { FONTE_TABELAS_LC123 } from '../../engines/lc123';
-import type { HealthResponse } from '../../engines/types';
+import type { HealthResponse, VerificacaoAtualizacoes } from '../../engines/types';
 import { formatDateBr, formatDateTimeBr } from '../../utils/formatters';
 import { CARD_CLASS } from '../shared/ui';
 
 interface AuditViewProps {
   health: HealthResponse | null;
   onRefreshHealth: () => Promise<void>;
+  atualizacoes: VerificacaoAtualizacoes | null;
 }
 
 /**
@@ -36,7 +37,7 @@ interface AuditViewProps {
  * - o resultado dos autotestes que o servidor executa a cada consulta.
  * Não há verificação automática de hash contra o GitHub.
  */
-export function AuditView({ health, onRefreshHealth }: AuditViewProps) {
+export function AuditView({ health, onRefreshHealth, atualizacoes }: AuditViewProps) {
   const [atualizando, setAtualizando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [mostrarJson, setMostrarJson] = useState(false);
@@ -157,6 +158,7 @@ export function AuditView({ health, onRefreshHealth }: AuditViewProps) {
               <tr className="border-b border-slate-200 text-slate-500 dark:border-slate-800 dark:text-slate-400">
                 <th className="px-6 py-3 font-medium">Repositório</th>
                 <th className="px-4 py-3 font-medium">Tag / commit</th>
+                <th className="px-4 py-3 font-medium">Mais recente no GitHub</th>
                 <th className="px-4 py-3 font-medium">Como o app usa</th>
                 <th className="px-6 py-3 text-right font-medium">Código-fonte</th>
               </tr>
@@ -175,6 +177,9 @@ export function AuditView({ health, onRefreshHealth }: AuditViewProps) {
                     <div className="text-[11px] text-slate-500 dark:text-slate-400" title={ref.commit}>
                       {commitCurto(ref.commit)}
                     </div>
+                  </td>
+                  <td className="max-w-[200px] px-4 py-4">
+                    <SituacaoVersao situacao={atualizacoes?.repositorios.find((r) => r.id === ref.id)} />
                   </td>
                   <td className="max-w-md px-4 py-4 text-slate-600 dark:text-slate-300">{ref.usoNoApp}</td>
                   <td className="px-6 py-4 text-right whitespace-nowrap">
@@ -301,6 +306,30 @@ function Linha({ rotulo, valor }: { rotulo: string; valor?: string }) {
       <dd className="text-right font-mono text-[11px] text-slate-900 dark:text-slate-100">
         {valor ?? '—'}
       </dd>
+    </div>
+  );
+}
+
+function SituacaoVersao({ situacao }: { situacao?: VerificacaoAtualizacoes['repositorios'][number] }) {
+  if (!situacao) {
+    return <span className="text-slate-500 dark:text-slate-400">Verificando…</span>;
+  }
+  const cor =
+    situacao.situacao === 'atualizado'
+      ? 'text-emerald-700 dark:text-emerald-400'
+      : situacao.situacao === 'nova_versao'
+        ? 'text-blue-700 dark:text-blue-300'
+        : 'text-slate-500 dark:text-slate-400';
+  const rotulo =
+    situacao.situacao === 'atualizado'
+      ? `Em dia (${situacao.tagMaisRecente})`
+      : situacao.situacao === 'nova_versao'
+        ? `Versão nova: ${situacao.tagMaisRecente}`
+        : 'Não verificado';
+  return (
+    <div className={cor}>
+      <div className="font-mono font-semibold">{rotulo}</div>
+      <div className="mt-0.5 text-[11px] leading-snug">{situacao.detalhe}</div>
     </div>
   );
 }

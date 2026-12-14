@@ -9,17 +9,23 @@ import type { AnexoSimples } from './types';
  * O motor oficial do Simples Nacional (ReceitaFederal/calculadora-rtc-simples-nacional)
  * não calcula a partir destas faixas: ele recebe as alíquotas efetivas de
  * CBS e IBS (pCBSSN e pIBSSN) publicadas pelo PGDAS-D. As tabelas abaixo
- * foram transcritas do texto da lei e servem só para ESTIMATIVAS. Nesta
- * revisão não foi possível conferi-las de novo com o texto publicado no
- * Planalto (site inacessível no ambiente de desenvolvimento); confira antes
- * de usar em decisões.
+ * foram transcritas do texto da lei e servem só para ESTIMATIVAS.
+ *
+ * Conferência (2026-12-14):
+ * - limites das faixas, alíquotas nominais e parcelas a deduzir dos 5 anexos
+ *   (30 linhas) conferem com tabelas publicadas por fontes secundárias
+ *   (sites de contabilidade, enviadas pelo responsável pelo projeto);
+ * - os PERCENTUAIS DE REPARTIÇÃO (IRPJ, CSLL, Cofins, PIS, CPP, ICMS/ISS),
+ *   que são os usados na estimativa de CBS/IBS, ainda NÃO foram conferidos
+ *   com o texto oficial (site do Planalto inacessível no ambiente de
+ *   desenvolvimento). Confira antes de usar em decisões.
  *
  * Limitação conhecida: os ajustes de teto do ISS na 5ª faixa do Anexo III
  * (e equivalentes) não são aplicados.
  */
 
 export const FONTE_TABELAS_LC123 =
-  'LC 123/2006, Anexos I a V (redação da LC 155/2016) — transcrição do app, não conferida com o texto oficial nesta revisão';
+  'LC 123/2006, Anexos I a V (redação da LC 155/2016) — transcrição do app. Faixas, alíquotas nominais e parcelas a deduzir conferidas com fontes secundárias; percentuais de repartição ainda não conferidos com o texto oficial';
 
 export interface ReparticaoFaixa {
   irpj: number;
