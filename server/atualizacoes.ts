@@ -14,6 +14,7 @@ import type { SituacaoRepositorio, VerificacaoAtualizacoes } from '../src/engine
  * - Sem internet ou com a API indisponível, o resultado é "nao_verificado",
  *   nunca "atualizado".
  * - Para desligar: defina a variável de ambiente RTC_VERIFICAR_ATUALIZACOES=0.
+ * - Opcional: RTC_GITHUB_TOKEN aumenta o limite de consultas (veja abaixo).
  */
 
 const VALIDADE_MS = 6 * 60 * 60 * 1000;
@@ -21,6 +22,22 @@ const VALIDADE_FALHA_MS = 10 * 60 * 1000;
 const TEMPO_LIMITE_MS = 8000;
 
 type Fetch = typeof fetch;
+
+/**
+ * Cabeçalhos da consulta. Se RTC_GITHUB_TOKEN estiver definido (token do
+ * GitHub sem nenhuma permissão, só para leitura pública), o limite sobe de
+ * 60 para 5.000 consultas por hora — útil em hospedagens com IP
+ * compartilhado, como o Render.
+ */
+function cabecalhosGithub(): Record<string, string> {
+  const cabecalhos: Record<string, string> = {
+    Accept: 'application/vnd.github+json',
+    'User-Agent': 'simulador-rtc',
+  };
+  const token = process.env.RTC_GITHUB_TOKEN?.trim();
+  if (token) cabecalhos.Authorization = `Bearer ${token}`;
+  return cabecalhos;
+}
 
 /** Converte "1.7.3" ou "v1.7.3" em [1, 7, 3]; null se não for uma versão numérica. */
 export function partesVersao(tag: string): number[] | null {
@@ -50,7 +67,7 @@ async function situacaoDe(
   });
   try {
     const res = await fetchImpl(`https://api.github.com/repos/${ref.repositorio}/tags?per_page=100`, {
-      headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'simulador-rtc' },
+      headers: cabecalhosGithub(),
       signal: AbortSignal.timeout(TEMPO_LIMITE_MS),
     });
     if (!res.ok) {

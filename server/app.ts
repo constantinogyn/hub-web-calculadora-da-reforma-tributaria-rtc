@@ -53,9 +53,20 @@ interface OpcoesApi {
 /** Cria o app Express só com a API (sem servir o front-end). */
 export function createApiApp(opcoes: OpcoesApi = {}) {
   const app = express();
+  app.disable('x-powered-by');
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    next();
+  });
   const verificarAtualizacoes = criarVerificadorAtualizacoes(opcoes.fetchGithub ?? fetch);
   app.use(express.json({ limit: '5mb' }));
   app.use(express.text({ type: ['application/xml', 'text/xml'], limit: '5mb' }));
+
+  // Verificação leve de que o servidor está no ar (usada pelo Render).
+  app.get('/api/v1/ping', (_req, res) => {
+    res.json({ ok: true });
+  });
 
   app.get(
     '/api/v1/health',

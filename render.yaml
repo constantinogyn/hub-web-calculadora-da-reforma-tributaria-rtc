@@ -1,0 +1,22 @@
+# Configuração para publicar no Render (https://render.com) como "Blueprint".
+# Passo a passo no README, seção "Publicar na internet (Render)".
+services:
+  - type: web
+    name: simulador-rtc
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/v1/ping
+    autoDeploy: true
+    envVars:
+      # O servidor precisa aceitar conexões de fora (o padrão é só do próprio computador).
+      - key: HOST
+        value: 0.0.0.0
+      # Versão do Node usada no build e na execução.
+      - key: NODE_VERSION
+        value: 22.12.0
+      # Opcional: token do GitHub para o aviso de versão nova dos dados oficiais.
+      # O Render pede o valor na criação; pode deixar em branco.
+      - key: RTC_GITHUB_TOKEN
+        sync: false

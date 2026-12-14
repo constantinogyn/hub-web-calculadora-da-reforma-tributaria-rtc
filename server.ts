@@ -1,4 +1,5 @@
 import express from 'express';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { createApiApp } from './server/app';
 
@@ -18,6 +19,9 @@ async function iniciar() {
 
   if (producao) {
     const distDir = path.resolve(import.meta.dirname, 'dist');
+    if (!existsSync(path.join(distDir, 'index.html'))) {
+      throw new Error('Pasta dist/ não encontrada. Rode "npm run build" antes de "npm start".');
+    }
     app.use(express.static(distDir));
     app.get(/^(?!\/api\/).*/, (_req, res) => {
       res.sendFile(path.join(distDir, 'index.html'));

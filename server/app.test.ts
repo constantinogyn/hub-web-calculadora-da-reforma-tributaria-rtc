@@ -99,3 +99,13 @@ test('XML aceito como texto e como JSON; PDF gerado', async () => {
     assert.match(pdf.headers.get('content-disposition') ?? '', /nao-oficial/);
   });
 });
+
+test('ping responde rápido, sem rodar autotestes', async () => {
+  await comServidor(async (base) => {
+    const res = await fetch(`${base}/api/v1/ping`);
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { ok: true });
+    assert.equal(res.headers.get('x-powered-by'), null);
+    assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+  });
+});

@@ -76,3 +76,24 @@ test('rota /api/v1/atualizacoes responde com a situação de cada repositório',
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
 });
+
+test('RTC_GITHUB_TOKEN, se definido, vai no cabeçalho Authorization', async () => {
+  const vistos: (string | null)[] = [];
+  const fetchEspiao = (async (_url: string | URL | Request, init?: RequestInit) => {
+    vistos.push(new Headers(init?.headers).get('authorization'));
+    return new Response('[]', { status: 200 });
+  }) as typeof fetch;
+  const anterior = process.env.RTC_GITHUB_TOKEN;
+  try {
+    delete process.env.RTC_GITHUB_TOKEN;
+    await consultarAtualizacoes(fetchEspiao);
+    assert.ok(vistos.every((v) => v === null));
+    vistos.length = 0;
+    process.env.RTC_GITHUB_TOKEN = 'token-de-teste';
+    await consultarAtualizacoes(fetchEspiao);
+    assert.ok(vistos.length > 0 && vistos.every((v) => v === 'Bearer token-de-teste'));
+  } finally {
+    if (anterior === undefined) delete process.env.RTC_GITHUB_TOKEN;
+    else process.env.RTC_GITHUB_TOKEN = anterior;
+  }
+});
