@@ -19,8 +19,33 @@ os motores oficiais (Java e Go).
 | **Regime Regular** | Calcula CBS, IBS estadual, IBS municipal e IS por item, com memória de cálculo. Exporta JSON e CSV. |
 | **Simples Nacional** | Estima CBS e IBS dentro do DAS e compara com o recolhimento "por fora". |
 | **Resumo da NFS-e** | Lê o XML de uma NFS-e e gera um PDF auxiliar **simplificado** (não é a DANFSe oficial). |
-| **Validador XML** | Confere o grupo `<IBSCBS>`, CST × cClassTrib e a conta base × alíquota. Não valida o esquema (XSD). |
+| **Conferir notas (XML)** | Confere CBS e IBS de várias NF-e, NFC-e e NFS-e de uma vez, **item por item**, com resumo por mês e planilha (CSV). Roda no navegador: os arquivos não vão para o servidor. Veja abaixo. |
 | **Fontes e Versões** | Mostra os repositórios usados como referência (tag e commit), os dados embutidos e os autotestes. |
+
+### Conferir notas (XML)
+
+Arraste os XMLs das notas (baixados do Emissor Nacional da NFS-e, do site da Fazenda do
+seu estado ou do sistema do seu contador). Informe seu CNPJ ou CPF, se quiser separar
+notas **emitidas** e **recebidas** (com só os 8 primeiros dígitos do CNPJ, vale para todas as
+filiais).
+
+O app confere, em cada item:
+
+- se o cClassTrib existe na tabela oficial e se o CST combina com ele;
+- se a redução de alíquota da nota é a que a tabela oficial prevê para o cClassTrib;
+- a alíquota efetiva (alíquota × (1 − redução), e × (1 − redutor) na NFS-e de compra governamental);
+- o valor: base × alíquota efetiva ÷ 100, arredondado em HALF_EVEN, menos o diferimento —
+  a mesma conta do motor oficial e do leiaute da NFS-e;
+- se a soma dos itens bate com o total da nota;
+- a alíquota do ano: em 2026, contra a **oficial**; de 2027 em diante, contra a **estimativa**
+  do app (aí só informa, porque não há alíquota oficial).
+
+Não confere: a base de cálculo, o valor do diferimento, a devolução de tributos, monofasia,
+créditos presumidos, o esquema (XSD), a assinatura e a situação da nota na SEFAZ ou no
+Ambiente Nacional. Diferença de 1 centavo aparece como "Diferença de 1 centavo", e não como
+erro, porque pode ser outro critério de arredondamento.
+
+Os arquivos são lidos **no navegador** e não são enviados ao servidor nem guardados.
 
 ## O que é oficial e o que é estimativa
 
@@ -172,7 +197,8 @@ src/engines/              # cálculo, sem interface
   regimeRegular.ts        # cálculo de CBS, IBS e IS
   simplesNacional.ts, lc123.ts   # estimativa do Simples Nacional
   decimal.ts              # conta decimal exata e arredondamento HALF_EVEN
-  xmlTools.ts, danfsePdf.ts      # leitura de XML e PDF auxiliar
+  conferenciaNotas.ts     # conferência de CBS/IBS em XMLs de NF-e, NFC-e e NFS-e
+  xmlLeitura.ts, xmlTools.ts, danfsePdf.ts   # leitura de XML e PDF auxiliar
 src/components/           # telas, divididas por módulo
 scripts/gerar-catalogo-oficial.py  # regenera o JSON a partir das migrações oficiais
 ```
