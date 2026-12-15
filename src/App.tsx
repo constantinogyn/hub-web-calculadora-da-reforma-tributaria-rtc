@@ -15,7 +15,6 @@ import type {
 import { fetchAtualizacoes, fetchHealth } from './utils/api';
 import { AvisoAtualizacao } from './components/shared/AvisoAtualizacao';
 import { AVISO_NAO_OFICIAL } from './engines/referencias';
-import { ViewHeader } from './components/shared/ViewHeader';
 import {
   loadSavedTheme,
   loadSimulations,
@@ -33,8 +32,8 @@ const SimplesNacionalView = lazy(() =>
 const DanfseView = lazy(() =>
   import('./components/danfse/DanfseView').then((m) => ({ default: m.DanfseView }))
 );
-const XmlValidatorPanel = lazy(() =>
-  import('./components/views/XmlValidatorPanel').then((m) => ({ default: m.XmlValidatorPanel }))
+const ConferenciaNotasView = lazy(() =>
+  import('./components/conferencia/ConferenciaNotasView').then((m) => ({ default: m.ConferenciaNotasView }))
 );
 
 export default function App() {
@@ -179,16 +178,7 @@ export default function App() {
 
           {activeRoute === 'danfse' && <DanfseView />}
 
-          {activeRoute === 'validador-xml' && (
-            <div className="space-y-6">
-              <ViewHeader
-                titulo="Validador de XML (CBS/IBS)"
-                descricao="Confere as tags <IBSCBS>, os códigos CST/cClassTrib contra a tabela oficial e a conta base × alíquota em NF-e, NFC-e e NFS-e. Não substitui o validador da SEFAZ ou do ambiente nacional."
-                referenciaId="regime-regular"
-              />
-              <XmlValidatorPanel />
-            </div>
-          )}
+          {activeRoute === 'validador-xml' && <ConferenciaNotasView />}
 
           {activeRoute === 'auditoria' && (
             <AuditView health={health} onRefreshHealth={refreshHealth} atualizacoes={atualizacoes} />

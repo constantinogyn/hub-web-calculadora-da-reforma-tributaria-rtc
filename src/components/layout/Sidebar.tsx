@@ -62,8 +62,8 @@ const PRIMARY_ITEMS: NavItem[] = [
 const UTILITY_ITEMS: NavItem[] = [
   {
     id: 'validador-xml',
-    label: 'Validador XML',
-    subtitle: 'Conferir CBS/IBS de uma nota',
+    label: 'Conferir notas (XML)',
+    subtitle: 'CBS/IBS de várias notas de uma vez',
     icon: FileCheck2,
     accentClass: 'text-[#FFDF00]',
   },
