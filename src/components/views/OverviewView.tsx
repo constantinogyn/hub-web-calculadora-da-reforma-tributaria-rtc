@@ -2,6 +2,7 @@ import {
   ArrowRight,
   Building2,
   Calculator,
+  FileCheck2,
   FileText,
   History,
   RotateCcw,
@@ -219,6 +220,23 @@ export function OverviewView({
             );
           })}
         </div>
+
+        <button
+          type="button"
+          onClick={() => onNavigate('validador-xml')}
+          className="mt-4 flex w-full items-center gap-3 rounded-xl border border-[#009C3B]/30 bg-[#009C3B]/5 px-5 py-4 text-left transition-colors hover:bg-[#009C3B]/10"
+        >
+          <FileCheck2 className="h-6 w-6 shrink-0 text-[#009C3B]" aria-hidden="true" />
+          <span className="flex-1">
+            <span className="block text-sm font-semibold text-slate-900 dark:text-white">
+              Tenho vários XMLs de notas (NF-e, NFC-e, NFS-e)
+            </span>
+            <span className="block text-xs text-slate-600 dark:text-slate-300">
+              Confira CBS e IBS de todas de uma vez, item por item, com resumo por mês e planilha. Os arquivos não saem do seu computador.
+            </span>
+          </span>
+          <ArrowRight className="h-4 w-4 shrink-0 text-[#009C3B]" aria-hidden="true" />
+        </button>
       </section>
 
       {/* Widget Interativo de Transição Tributária (2026–2033) */}

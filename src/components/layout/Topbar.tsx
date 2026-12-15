@@ -19,7 +19,7 @@ const ROUTE_LABELS: Record<ModuleRoute, string> = {
   'regime-regular': 'Regime Regular (CBS, IBS e IS)',
   'simples-nacional': 'Simples Nacional',
   danfse: 'Resumo da NFS-e (PDF não oficial)',
-  'validador-xml': 'Validador XML (simplificado)',
+  'validador-xml': 'Conferir notas fiscais (XML)',
   auditoria: 'Fontes e Versões',
 };
 
