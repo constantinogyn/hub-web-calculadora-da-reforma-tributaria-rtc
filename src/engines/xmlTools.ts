@@ -1,5 +1,7 @@
 import { buscarClassificacao, FONTE_CATALOGO } from './classificacao';
-import { Decimal, arredondarValor } from './decimal';
+import { conferirNota, FONTE_CONFERENCIA, NOME_TRIBUTO, type TributoNota } from './conferenciaNotas';
+import type { Decimal } from './decimal';
+import { extractAllTags, extractScopedTag, extractTag, parseDecimal } from './xmlLeitura';
 import { AVISO_NAO_OFICIAL } from './referencias';
 import {
   NAO_INFORMADO,
@@ -18,96 +20,12 @@ import {
 const MOTOR_XML = 'Validador simplificado do app (não usa os XSD nem as regras de rejeição oficiais)';
 const FONTE_TABELA = `Tabela de cClassTrib/CST da base oficial (${FONTE_CATALOGO.repositorio}, tag ${FONTE_CATALOGO.tag})`;
 
-function tagRegex(tagName: string, flags = 'i'): RegExp {
-  return new RegExp(
-    `<(?:[a-zA-Z0-9_]+:)?${tagName}\\b[^>]*>([\\s\\S]*?)<\\/(?:[a-zA-Z0-9_]+:)?${tagName}>`,
-    flags
-  );
-}
-
-function extractTag(xml: string, tagName: string): string | undefined {
-  const match = xml.match(tagRegex(tagName));
-  return match ? match[1].trim() : undefined;
-}
-
-function extractAllTags(xml: string, tagName: string): string[] {
-  return [...xml.matchAll(tagRegex(tagName, 'gi'))].map((m) => m[1].trim());
-}
-
-function extractScopedTag(xml: string, scopeTag: string, tagName: string): string | undefined {
-  const scopeContent = extractTag(xml, scopeTag);
-  if (!scopeContent) return undefined;
-  return extractTag(scopeContent, tagName);
-}
-
-/** Número decimal exato a partir do texto do XML (aceita vírgula). */
-function parseDecimal(raw: string | undefined): Decimal | null {
-  if (raw === undefined) return null;
-  const cleaned = raw.replace(/\s/g, '').replace(',', '.');
-  try {
-    return Decimal.of(cleaned);
-  } catch {
-    return null;
-  }
-}
-
 function parseNumber(raw: string | undefined): number | null {
   const d = parseDecimal(raw);
   return d === null ? null : d.toNumber();
 }
 
-function brl(valor: Decimal): string {
-  return `R$ ${valor.toFixed(2)}`;
-}
 
-function conferirValor(
-  codigo: string,
-  campo: string,
-  nome: string,
-  vBC: Decimal | null,
-  aliquota: Decimal | null,
-  valor: Decimal | null,
-  fundamentacaoLegal: string,
-  ausente: 'erro' | 'alerta'
-): XmlValidationRuleResult {
-  if (vBC === null || aliquota === null || valor === null) {
-    return {
-      codigo,
-      campo,
-      status: ausente,
-      mensagem: `Base, alíquota ou valor de ${nome} não encontrados no XML.`,
-      valorEncontrado: 'Incompleto',
-      valorEsperado: `${campo} preenchidos`,
-      fundamentacaoLegal,
-    };
-  }
-  const esperado = arredondarValor(vBC.times(aliquota).movePointLeft(2));
-  const diferenca = valor.minus(esperado);
-  const absDiferenca = diferenca.isNegative() ? Decimal.ZERO.minus(diferenca) : diferenca;
-  if (absDiferenca.isZero()) {
-    return {
-      codigo,
-      campo,
-      status: 'conforme',
-      mensagem: `${nome}: valor confere com base × alíquota (arredondamento HALF_EVEN).`,
-      valorEncontrado: brl(valor),
-      valorEsperado: brl(esperado),
-      fundamentacaoLegal,
-    };
-  }
-  return {
-    codigo,
-    campo,
-    status: absDiferenca.compare('0.01') <= 0 ? 'alerta' : 'erro',
-    mensagem:
-      absDiferenca.compare('0.01') <= 0
-        ? `${nome}: diferença de R$ 0,01 — pode ser outra regra de arredondamento.`
-        : `${nome}: divergência de ${brl(absDiferenca)} entre o valor do XML e base × alíquota.`,
-    valorEncontrado: brl(valor),
-    valorEsperado: brl(esperado),
-    fundamentacaoLegal,
-  };
-}
 
 function resposta(
   regras: XmlValidationRuleResult[],
@@ -259,24 +177,43 @@ export function validarXmlRtc(xmlInput: string): XmlValidationResponse {
     });
   }
 
-  // Regras 4 a 6: conta valor = base × alíquota ÷ 100
-  const blocoValores = blocos.find((b) => /<(?:\w+:)?vBC\b/i.test(b)) ?? '';
-  const vBC = parseDecimal(extractTag(blocoValores, 'vBC'));
-  regras.push(
-    conferirValor('RTC-004', '<vBC> / <pCBS> / <vCBS>', 'CBS', vBC,
-      parseDecimal(extractTag(blocoValores, 'pCBS')), parseDecimal(extractTag(blocoValores, 'vCBS')),
-      'Valor = base × alíquota ÷ 100, arredondado a 2 casas', 'erro')
-  );
-  regras.push(
-    conferirValor('RTC-005', '<pIBSUF> / <vIBSUF>', 'IBS estadual', vBC,
-      parseDecimal(extractTag(blocoValores, 'pIBSUF')), parseDecimal(extractTag(blocoValores, 'vIBSUF')),
-      'Valor = base × alíquota ÷ 100, arredondado a 2 casas', 'alerta')
-  );
-  regras.push(
-    conferirValor('RTC-006', '<pIBSMun> / <vIBSMun>', 'IBS municipal', vBC,
-      parseDecimal(extractTag(blocoValores, 'pIBSMun')), parseDecimal(extractTag(blocoValores, 'vIBSMun')),
-      'Valor = base × alíquota ÷ 100, arredondado a 2 casas', 'alerta')
-  );
+  // Regras 4 a 6: valor = base × alíquota efetiva ÷ 100 (− diferimento), em todos os itens,
+  // pela mesma conferência usada na tela "Conferir notas".
+  const conferencia = conferirNota(xml, 'documento.xml');
+  const codigos: Record<TributoNota, string> = { CBS: 'RTC-004', IBSUF: 'RTC-005', IBSMun: 'RTC-006' };
+  for (const tributo of ['CBS', 'IBSUF', 'IBSMun'] as TributoNota[]) {
+    const nome = NOME_TRIBUTO[tributo];
+    const porItem = conferencia.itens.flatMap((item) =>
+      item.tributos.filter((t) => t.tributo === tributo).map((t) => ({ item: item.numero, t }))
+    );
+    const campo = `Valor de ${nome}`;
+    if (porItem.length === 0) {
+      regras.push({
+        codigo: codigos[tributo],
+        campo,
+        status: tributo === 'CBS' ? 'erro' : 'alerta',
+        mensagem: `Base, alíquota ou valor de ${nome} não encontrados no XML.`,
+        valorEncontrado: 'Incompleto',
+        fundamentacaoLegal: FONTE_CONFERENCIA,
+      });
+      continue;
+    }
+    const divergentes = porItem.filter((x) => x.t.situacao === 'diverge');
+    const pendentes = porItem.filter((x) => x.t.situacao === 'arredondamento' || x.t.situacao === 'nao_conferido');
+    const destaque = divergentes[0] ?? pendentes[0];
+    const prefixo = porItem.length > 1 ? `${porItem.length} itens conferidos. ` : '';
+    regras.push({
+      codigo: codigos[tributo],
+      campo,
+      status: divergentes.length > 0 ? 'erro' : pendentes.length > 0 ? 'alerta' : 'conforme',
+      mensagem: destaque
+        ? `${prefixo}Item ${destaque.item}: ${destaque.t.mensagem}${divergentes.length + pendentes.length > 1 ? ` (itens com apontamento: ${[...divergentes, ...pendentes].map((x) => x.item).join(', ')})` : ''}`
+        : `${prefixo}${nome}: valores conferem com base × alíquota efetiva (arredondamento HALF_EVEN).`,
+      valorEncontrado: destaque?.t.valorNota ? `R$ ${destaque.t.valorNota}` : undefined,
+      valorEsperado: destaque?.t.valorCalculado ? `R$ ${destaque.t.valorCalculado}` : undefined,
+      fundamentacaoLegal: FONTE_CONFERENCIA,
+    });
+  }
 
   const cMun =
     extractTag(xml, 'cMunFGIBS') ?? extractTag(xml, 'cLocalidadeIncid') ?? extractTag(xml, 'cLocPrestacao');
