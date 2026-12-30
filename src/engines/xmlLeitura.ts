@@ -6,31 +6,36 @@ import { Decimal } from './decimal';
  * (ex.: <nfe:vBC>).
  */
 
-function tagRegex(tagName: string, flags = 'i'): RegExp {
-  return new RegExp(
-    `<(?:[a-zA-Z0-9_]+:)?${tagName}\\b[^>]*>([\\s\\S]*?)<\\/(?:[a-zA-Z0-9_]+:)?${tagName}>`,
-    flags
-  );
+/**
+ * Percorre o XML uma vez só. Uma expressão única "abertura...fechamento" varre
+ * o texto até o fim a cada tag sem fechamento, e um arquivo malformado trava o app.
+ */
+function* percorrerTags(xml: string, tagName: string): Generator<{ abertura: string; conteudo: string }> {
+  const abre = new RegExp(`<(?:[a-zA-Z0-9_]+:)?${tagName}\\b[^<>]*>`, 'gi');
+  const fecha = new RegExp(`</(?:[a-zA-Z0-9_]+:)?${tagName}>`, 'gi');
+  for (let inicio = abre.exec(xml); inicio; inicio = abre.exec(xml)) {
+    fecha.lastIndex = abre.lastIndex;
+    const fim = fecha.exec(xml);
+    if (!fim) return; // sem fechamento daqui em diante: nenhuma outra abertura terá
+    yield { abertura: inicio[0], conteudo: xml.slice(abre.lastIndex, fim.index).trim() };
+    abre.lastIndex = fecha.lastIndex;
+  }
 }
 
 /** Conteúdo da primeira ocorrência da tag (ou undefined). */
 export function extractTag(xml: string, tagName: string): string | undefined {
-  const match = xml.match(tagRegex(tagName));
-  return match ? match[1].trim() : undefined;
+  for (const tag of percorrerTags(xml, tagName)) return tag.conteudo;
+  return undefined;
 }
 
 /** Conteúdo de todas as ocorrências da tag. */
 export function extractAllTags(xml: string, tagName: string): string[] {
-  return [...xml.matchAll(tagRegex(tagName, 'gi'))].map((m) => m[1].trim());
+  return Array.from(percorrerTags(xml, tagName), (t) => t.conteudo);
 }
 
 /** Todas as ocorrências da tag, com o texto da abertura (para ler atributos). */
 export function extractAllTagsComAbertura(xml: string, tagName: string): Array<{ abertura: string; conteudo: string }> {
-  const re = new RegExp(
-    `(<(?:[a-zA-Z0-9_]+:)?${tagName}\\b[^>]*>)([\\s\\S]*?)<\\/(?:[a-zA-Z0-9_]+:)?${tagName}>`,
-    'gi'
-  );
-  return [...xml.matchAll(re)].map((m) => ({ abertura: m[1], conteudo: m[2].trim() }));
+  return Array.from(percorrerTags(xml, tagName));
 }
 
 export function extractScopedTag(xml: string, scopeTag: string, tagName: string): string | undefined {
@@ -47,7 +52,8 @@ export function atributo(abertura: string, nome: string): string | undefined {
 export function parseDecimal(raw: string | undefined): Decimal | null {
   if (raw === undefined) return null;
   const cleaned = raw.replace(/\s/g, '').replace(',', '.');
-  if (!/^-?\d+(\.\d+)?$/.test(cleaned)) return null;
+  // Limite de dígitos: valores fiscais são curtos, e um número com milhões de dígitos travaria a conta exata.
+  if (!/^-?\d{1,20}(\.\d{1,20})?$/.test(cleaned)) return null;
   try {
     return Decimal.of(cleaned);
   } catch {

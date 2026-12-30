@@ -187,3 +187,8 @@ export function resolverAliquotasNominais(
   }
   return { aliquotas: estimada, origem: ano === 2027 ? 'fixada' : 'estimativa', fonte: fonteAliquotas(ano) };
 }
+
+/** Ano em que o app abre: o atual, dentro do período da transição. */
+export function anoInicial(hoje: Date = new Date()): CompetencyYear {
+  return Math.min(2033, Math.max(2026, hoje.getFullYear())) as CompetencyYear;
+}

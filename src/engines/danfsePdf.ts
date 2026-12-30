@@ -39,7 +39,9 @@ function fmtPct(value: number | null): string {
   return value === null ? 'n/i' : `${value.toFixed(2)}%`;
 }
 
-export async function generateDanfsePdf(meta: DanfseMetadata): Promise<Uint8Array> {
+export async function generateDanfsePdf(original: DanfseMetadata): Promise<Uint8Array> {
+  // Uma página só: texto além disso nem aparece, e milhões de caracteres travam o servidor.
+  const meta: DanfseMetadata = JSON.parse(JSON.stringify(original), (_k, v) => (typeof v === 'string' ? v.slice(0, 2000) : v));
   const pdfDoc = await PDFDocument.create();
   pdfDoc.setTitle(`Resumo da NFS-e ${meta.numeroNfse} (não oficial)`);
   pdfDoc.setAuthor(NOME_APP);
