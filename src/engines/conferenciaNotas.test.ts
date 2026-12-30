@@ -168,15 +168,29 @@ test('CST incoerente e cClassTrib inexistente são erros', () => {
   assert.equal(nota.situacao, 'diverge');
 });
 
-test('alíquota diferente da ESTIMATIVA (2027 em diante) só informa, não acusa', () => {
-  const nota = conferirNota(
-    nfe('2027-02-01T08:00:00-03:00', [{ vBC: '100.00', pCBS: '9.00', vCBS: '9.00', pIBSUF: '0.05', vIBSUF: '0.05', pIBSMun: '0.05', vIBSMun: '0.05' }]),
-    'estimativa.xml'
+const notaComAliquotas = (data: string, cbs: string, uf: string, mun: string) =>
+  conferirNota(
+    nfe(data, [{ vBC: '100.00', pCBS: cbs, vCBS: cbs, pIBSUF: uf, vIBSUF: uf, pIBSMun: mun, vIBSMun: mun }]),
+    'aliquotas.xml'
   );
+
+test('alíquota diferente da ESTIMATIVA (2028 em diante) só informa, não acusa', () => {
+  const nota = notaComAliquotas('2028-02-01T08:00:00-03:00', '9.00', '0.05', '0.05');
   const avisos = nota.itens[0].apontamentos.filter((a) => /ESTIMATIVA/.test(a.mensagem));
   assert.equal(avisos.length, 1);
   assert.equal(avisos[0].nivel, 'info');
   assert.equal(nota.situacao, 'confere');
+});
+
+test('2027: compara com a alíquota fixada; a de 2026 é aceita só até fevereiro', () => {
+  const mensagens = (data: string, cbs: string, uf: string, mun: string) =>
+    notaComAliquotas(data, cbs, uf, mun).itens[0].apontamentos.map((a) => `${a.nivel}: ${a.mensagem}`);
+  assert.deepEqual(mensagens('2027-01-10T08:00:00-03:00', '10.40', '0.05', '0.05'), []);
+  const fev = mensagens('2027-02-28T08:00:00-03:00', '0.90', '0.10', '0.00');
+  assert.equal(fev.length, 3);
+  assert.ok(fev.every((m) => /^info: .*aceita até 28\/02\/2027/.test(m)));
+  const mar = mensagens('2027-03-01T08:00:00-03:00', '0.90', '0.10', '0.00');
+  assert.ok(mar.length === 3 && mar.every((m) => /^info: .*diferente da fixada para 2027/.test(m)));
 });
 
 test('sentido emitida/recebida pelo CNPJ (completo ou raiz) de quem confere', () => {

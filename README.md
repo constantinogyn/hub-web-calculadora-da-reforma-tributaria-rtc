@@ -37,8 +37,9 @@ O app confere, em cada item:
 - o valor: base × alíquota efetiva ÷ 100, arredondado em HALF_EVEN, menos o diferimento —
   a mesma conta do motor oficial e do leiaute da NFS-e;
 - se a soma dos itens bate com o total da nota;
-- a alíquota do ano: em 2026, contra a **oficial**; de 2027 em diante, contra a **estimativa**
-  do app (aí só informa, porque não há alíquota oficial).
+- a alíquota do ano: em 2026, contra a **oficial**; em 2027, contra a fixada pelo Senado (até
+  28/02/2027 a nota também pode trazer a de 2026); de 2028 em diante, contra a **estimativa** do
+  app. De 2027 em diante só informa, porque a base da Receita ainda não traz as alíquotas.
 
 Não confere: a base de cálculo, o valor do diferimento, a devolução de tributos, monofasia,
 créditos presumidos, o esquema (XSD), a assinatura e a situação da nota na SEFAZ ou no
@@ -53,8 +54,9 @@ Os arquivos são lidos **no navegador** e não são enviados ao servidor nem gua
 | --- | --- |
 | Tabela de cClassTrib, CST e reduções | **Oficial** — extraída das migrações SQL (até V0074) pelo script `scripts/gerar-catalogo-oficial.py`. |
 | Alíquotas de 2026 (CBS 0,9%, IBS estadual 0,1%, IBS municipal 0%) | **Oficial** — tabela de alíquotas de referência da base oficial. |
-| Alíquotas de 2027 a 2033 | **Estimativa do app.** A base oficial removeu esses valores (migrações V0053 e V0056). Na tela você pode usar a estimativa ou informar as suas. Todo resultado mostra a origem. |
-| Imposto Seletivo | **Sem alíquota oficial.** O app só calcula IS com a alíquota que você informar, a partir de 2027. |
+| Alíquotas de 2027 | CBS de 10,4% (referência de 10,5% fixada pelo Senado, Resolução 61/2026, menos 0,1 ponto) e IBS de 0,1%. Ainda não constam da base oficial da Receita. Cobrança só a partir de 01/03/2027 (acordo homologado no STF em 21/12/2026, ADIs 8.053 e 8.071; falta o plenário julgar). |
+| Alíquotas de 2028 a 2033 | **Estimativa do app.** A base oficial removeu esses valores (migrações V0053 e V0056). Na tela você pode usar a estimativa ou informar as suas. Todo resultado mostra a origem. |
+| Imposto Seletivo | **Sem alíquota oficial.** O app só calcula IS com a alíquota que você informar, a partir de 01/03/2027. |
 | Simples Nacional | **Estimativa do app.** As tabelas da LC 123/2006 (faixas, alíquotas, deduções e repartição entre os tributos, inclusive o teto de 5% do ISS dos Anexos III e IV) foram **conferidas com o texto compilado da lei no Planalto**, e um teste automático refaz essa conferência. A divisão do DAS entre CBS e IBS a partir de 2027 continua sendo uma metodologia própria do app, sem fonte oficial. Se você informar as alíquotas pCBSSN e pIBSSN do PGDAS-D, o app usa a fórmula oficial. |
 | PDF da NFS-e | **Não oficial.** Resumo simplificado, sem o leiaute da DANFSe. |
 | Arredondamento | Segue a ADR003 do motor oficial: conta decimal exata, arredondamento HALF_EVEN, valores com 2 casas e alíquotas com até 4 casas. |

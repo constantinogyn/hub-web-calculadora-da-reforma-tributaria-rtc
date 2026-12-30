@@ -17,6 +17,7 @@ import {
   POLITICA_ARREDONDAMENTO,
   REFERENCIAS_OFICIAIS,
 } from '../../engines/referencias';
+import { FONTE_ALIQUOTA_2027 } from '../../engines/cobranca2027';
 import { FONTE_ESTIMATIVA } from '../../engines/transicao';
 import { FONTE_TABELAS_LC123 } from '../../engines/lc123';
 import type { HealthResponse, VerificacaoAtualizacoes } from '../../engines/types';
@@ -251,12 +252,12 @@ export function AuditView({ health, onRefreshHealth, atualizacoes }: AuditViewPr
           <ul className="mt-3 list-disc space-y-2 pl-5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
             <li>
               <strong className="text-slate-900 dark:text-white">Alíquotas de 2027 a 2033.</strong>{' '}
-              {FONTE_ESTIMATIVA} Você pode informar outras na tela do Regime Regular.
+              {FONTE_ESTIMATIVA} Em 2027: {FONTE_ALIQUOTA_2027} Você pode informar outras na tela do Regime Regular.
             </li>
             <li>
               <strong className="text-slate-900 dark:text-white">Imposto Seletivo.</strong> Não há
               alíquota oficial na base; o app só calcula IS com a alíquota que você informar por item
-              (a partir de 2027).
+              (a partir de 1º de março de 2027).
             </li>
             <li>
               <strong className="text-slate-900 dark:text-white">Simples Nacional.</strong> A

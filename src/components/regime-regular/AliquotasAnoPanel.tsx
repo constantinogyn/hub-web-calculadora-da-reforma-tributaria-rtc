@@ -1,4 +1,4 @@
-import { aliquotasOficiais, ALIQUOTAS_ESTIMADAS, FONTE_ESTIMATIVA } from '../../engines/transicao';
+import { aliquotasOficiais, ALIQUOTAS_ESTIMADAS, fonteAliquotas } from '../../engines/transicao';
 import type { AliquotasNominaisInput, CompetencyYear } from '../../engines/types';
 import { formatPercentPoints } from '../../utils/formatters';
 import { OrigemBadge } from '../shared/OrigemBadge';
@@ -43,7 +43,7 @@ export function AliquotasAnoPanel({ ano, valor, onChange, idPrefixo }: Aliquotas
   return (
     <fieldset className="mt-4 rounded-lg border border-amber-300 bg-amber-50/60 px-3.5 py-3 text-xs dark:border-amber-800/70 dark:bg-amber-950/30">
       <legend className="px-1 font-semibold text-amber-900 dark:text-amber-200">Alíquotas de CBS/IBS para {ano}</legend>
-      <p className="text-amber-900 dark:text-amber-200">{FONTE_ESTIMATIVA}</p>
+      <p className="text-amber-900 dark:text-amber-200">{fonteAliquotas(ano)}</p>
       <div className="mt-2.5 flex flex-wrap gap-4 text-slate-800 dark:text-slate-200">
         <label className="inline-flex items-center gap-1.5">
           <input
@@ -52,7 +52,7 @@ export function AliquotasAnoPanel({ ano, valor, onChange, idPrefixo }: Aliquotas
             checked={!informando}
             onChange={() => onChange(undefined)}
           />
-          Usar estimativa do app (CBS {formatPercentPoints(estimada.cbs)}, IBS {formatPercentPoints(estimada.ibsEstadual)} +{' '}
+          {ano === 2027 ? 'Usar alíquotas de 2027' : 'Usar estimativa do app'} (CBS {formatPercentPoints(estimada.cbs)}, IBS {formatPercentPoints(estimada.ibsEstadual)} +{' '}
           {formatPercentPoints(estimada.ibsMunicipal)})
         </label>
         <label className="inline-flex items-center gap-1.5">

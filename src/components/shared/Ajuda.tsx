@@ -12,7 +12,7 @@ export const GLOSSARIO = {
   anoOperacao:
     'Ano em que a operação acontece. A reforma muda as alíquotas ano a ano de 2026 a 2033; só 2026 tem alíquotas oficiais publicadas.',
   impostoSeletivo:
-    'Imposto Seletivo (IS): cobrado sobre produtos prejudiciais à saúde ou ao meio ambiente, a partir de 2027. Não há alíquota oficial publicada; deixe vazio se não houver IS.',
+    'Imposto Seletivo (IS): cobrado sobre produtos prejudiciais à saúde ou ao meio ambiente, a partir de 1º de março de 2027. Não há alíquota oficial publicada; deixe vazio se não houver IS.',
   rbt12: 'Receita Bruta dos últimos 12 meses (RBT12): tudo o que a empresa faturou nos 12 meses anteriores. Define a faixa e a alíquota do Simples.',
   anexo:
     'Os Anexos I a V da LC 123/2006 separam as atividades: comércio (I), indústria (II) e três grupos de serviços (III, IV e V). Cada um tem sua tabela de alíquotas.',

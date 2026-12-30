@@ -120,7 +120,7 @@ test('referências oficiais usam tags e commits completos conferidos', () => {
 test('alíquotas de referência oficiais só existem para 2026 (CBS 0,9 / IBS UF 0,1 / IBS Mun 0,0)', () => {
   assert.deepEqual(aliquotasOficiais(2026), { cbs: 0.9, ibsEstadual: 0.1, ibsMunicipal: 0 });
   assert.equal(aliquotasOficiais(2027), null);
-  assert.equal(resolverAliquotasNominais(2027).origem, 'estimativa');
+  assert.equal(resolverAliquotasNominais(2027).origem, 'fixada');
   assert.equal(resolverAliquotasNominais(2027, INFORMADAS_EXEMPLO).origem, 'informada');
   assert.equal(resolverAliquotasNominais(2026).origem, 'oficial');
 });

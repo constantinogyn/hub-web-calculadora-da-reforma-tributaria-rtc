@@ -1,4 +1,5 @@
 import { buscarClassificacao, ErroValidacaoCalculo } from './classificacao';
+import { INICIO_COBRANCA } from './cobranca2027';
 import { Decimal, arredondarAliquota, arredondarValor, somar } from './decimal';
 import { FONTE_TABELAS_LC123, SIMPLES_ANEXOS, encontrarFaixa, reparticaoAplicavel } from './lc123';
 import { calcularRegimeRegular } from './regimeRegular';
@@ -213,7 +214,8 @@ export function calcularSimplesNacional(input: SimplesNacionalRequest): SimplesN
   // --- 2) Por fora: CBS/IBS pelas regras do Regime Regular ---
   const regular = calcularRegimeRegular({
     anoCompetencia: ano,
-    dataFatoGerador: `${ano}-01-01`,
+    // O formulário do Simples não tem data: em 2027 vale a regra já com cobrança.
+    dataFatoGerador: ano === 2027 ? INICIO_COBRANCA : `${ano}-01-01`,
     tipoOperacao: 'venda',
     ufOrigem: parsed.ufDestino,
     ufDestino: parsed.ufDestino,
@@ -236,6 +238,12 @@ export function calcularSimplesNacional(input: SimplesNacionalRequest): SimplesN
   const valorIbsFora = Decimal.of(regular.resumo.ibs);
   for (const aviso of regular.meta.avisos) {
     avisos.push({ ...aviso, mensagem: `Opção "por fora": ${aviso.mensagem}` });
+  }
+  if (ano === 2027) {
+    avisos.push({
+      tipo: 'limitacao',
+      mensagem: 'Este resultado vale para vendas a partir de 01/03/2027. Em janeiro e fevereiro, PIS e Cofins continuam no DAS no lugar da CBS, e quem recolhe tudo no DAS não precisa destacar CBS e IBS na nota.',
+    });
   }
   if (ano === 2026) {
     avisos.push({

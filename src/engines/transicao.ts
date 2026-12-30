@@ -1,5 +1,6 @@
 import catalogo from './data/cclasstrib-oficial.json';
 import { ErroValidacaoCalculo } from './classificacao';
+import { FONTE_ALIQUOTA_2027 } from './cobranca2027';
 import type { CompetencyYear } from './types';
 
 /**
@@ -11,7 +12,7 @@ export interface AliquotasNominais {
   ibsMunicipal: number;
 }
 
-export type OrigemAliquotas = 'oficial' | 'estimativa' | 'informada';
+export type OrigemAliquotas = 'oficial' | 'fixada' | 'estimativa' | 'informada';
 
 export interface FaseTransicao {
   ano: CompetencyYear;
@@ -43,7 +44,7 @@ export const TRANSITION_SCHEDULE: Record<CompetencyYear, FaseTransicao> = {
   2027: {
     ano: 2027,
     fase: 'Início da CBS e do Imposto Seletivo',
-    resumo: 'Cobrança da CBS e início do Imposto Seletivo; extinção de PIS e Cofins. A base oficial não traz alíquotas para este ano.',
+    resumo: 'A partir de 1º de março (decisão do STF, ainda sujeita ao plenário), cobrança da CBS e do Imposto Seletivo e fim de PIS e Cofins. Até 28 de fevereiro, CBS e IBS só aparecem na nota.',
     reducaoIcmsIssPercentual: 0,
     impostoSeletivoVigente: true,
   },
@@ -120,9 +121,12 @@ export function aliquotasOficiais(ano: number): AliquotasNominais | null {
  * CBS de 8,8% e IBS de 17,7% em 2033 (soma de 26,5%), com o IBS crescendo
  * em proporção à redução de ICMS/ISS. Servem só como ponto de partida e
  * podem ser substituídos pelo usuário na tela.
+ *
+ * Exceção: 2027 usa a CBS fixada pelo Senado (ver cobranca2027.ts), que a
+ * base oficial ainda não traz. A de 2028 será recalculada em 2027.
  */
 export const ALIQUOTAS_ESTIMADAS: Record<Exclude<CompetencyYear, 2026>, AliquotasNominais> = {
-  2027: { cbs: 8.8, ibsEstadual: 0.05, ibsMunicipal: 0.05 },
+  2027: { cbs: 10.4, ibsEstadual: 0.05, ibsMunicipal: 0.05 },
   2028: { cbs: 8.8, ibsEstadual: 0.05, ibsMunicipal: 0.05 },
   2029: { cbs: 8.8, ibsEstadual: 1.42, ibsMunicipal: 0.35 },
   2030: { cbs: 8.8, ibsEstadual: 2.84, ibsMunicipal: 0.7 },
@@ -133,6 +137,10 @@ export const ALIQUOTAS_ESTIMADAS: Record<Exclude<CompetencyYear, 2026>, Aliquota
 
 export const FONTE_ESTIMATIVA =
   'Estimativa do app, sem fonte oficial: a base da Receita Federal (migrações V0053 e V0056) só traz alíquotas de CBS/IBS até 31/12/2026.';
+
+export function fonteAliquotas(ano: number): string {
+  return ano === 2027 ? FONTE_ALIQUOTA_2027 : FONTE_ESTIMATIVA;
+}
 
 export interface AliquotasResolvidas {
   aliquotas: AliquotasNominais;
@@ -177,5 +185,5 @@ export function resolverAliquotasNominais(
   if (!estimada) {
     throw new ErroValidacaoCalculo('ANO_FORA_DO_PERIODO', `Ano fora do período suportado (2026 a 2033): ${ano}`, 'anoCompetencia');
   }
-  return { aliquotas: estimada, origem: 'estimativa', fonte: FONTE_ESTIMATIVA };
+  return { aliquotas: estimada, origem: ano === 2027 ? 'fixada' : 'estimativa', fonte: fonteAliquotas(ano) };
 }

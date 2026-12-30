@@ -8,6 +8,7 @@ import {
   type TratamentoOficial,
   type TributoCbsIbs,
 } from './classificacao';
+import { avisoCobranca, soDestaque } from './cobranca2027';
 import { Decimal, arredondarAliquota, arredondarValor, somar } from './decimal';
 import {
   AVISO_NAO_OFICIAL,
@@ -168,6 +169,9 @@ export function calcularRegimeRegular(input: RegimeRegularRequest): RegimeRegula
     });
   }
 
+  const cobranca = avisoCobranca(data);
+  if (cobranca) avisos.push({ tipo: soDestaque(data) ? 'estimativa' : 'limitacao', mensagem: cobranca });
+
   const itens: RegimeRegularItemResultado[] = [];
   const memoriaCalculo: MemoriaCalculoPasso[] = [];
   const brutos: Decimal[] = [];
@@ -202,6 +206,13 @@ export function calcularRegimeRegular(input: RegimeRegularRequest): RegimeRegula
         throw new ErroValidacaoCalculo(
           'IS_ANTES_DE_2027',
           `Item ${indice + 1} ("${item.descricao}"): o Imposto Seletivo só existe a partir de 2027.`,
+          `${campoItem}.aliquotaImpostoSeletivo`
+        );
+      }
+      if (soDestaque(data)) {
+        throw new ErroValidacaoCalculo(
+          'IS_ANTES_DA_COBRANCA',
+          `Item ${indice + 1} ("${item.descricao}"): o Imposto Seletivo só é cobrado a partir de 01/03/2027. Mude a data ou deixe a alíquota de IS vazia.`,
           `${campoItem}.aliquotaImpostoSeletivo`
         );
       }
