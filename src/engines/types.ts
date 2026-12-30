@@ -7,7 +7,7 @@ export type AnexoSimples = 'I' | 'II' | 'III' | 'IV' | 'V';
 export type ModalidadeSimples = 'das' | 'por_fora';
 
 /** De onde veio cada alíquota usada no cálculo. */
-export type OrigemAliquotas = 'oficial' | 'estimativa' | 'informada';
+export type OrigemAliquotas = 'oficial' | 'fixada' | 'estimativa' | 'informada';
 
 export type ModuleRoute =
   | 'visao-geral'

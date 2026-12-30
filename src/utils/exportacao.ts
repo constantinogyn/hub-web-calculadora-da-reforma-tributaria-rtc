@@ -15,6 +15,7 @@ import { formatCurrency, formatPercentPoints } from './formatters';
 
 const ORIGEM_TEXTO: Record<OrigemAliquotas, string> = {
   oficial: 'Oficial (base de dados da Receita Federal)',
+  fixada: 'FIXADA PELO SENADO (ainda fora da base da Receita Federal)',
   estimativa: 'ESTIMATIVA do app (sem alíquota oficial para o ano)',
   informada: 'Informada pelo usuário (cálculo simulado)',
 };

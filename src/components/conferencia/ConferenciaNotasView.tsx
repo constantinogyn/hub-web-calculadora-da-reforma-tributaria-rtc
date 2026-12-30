@@ -455,8 +455,8 @@ export function ConferenciaNotasView() {
         <p>
           <strong>O que é conferido:</strong> cClassTrib na tabela oficial e CST coerente; redução de alíquota contra a tabela
           oficial; alíquota efetiva; valor = base × alíquota efetiva ÷ 100 (arredondamento HALF_EVEN) menos o diferimento; soma
-          dos itens contra o total da nota; alíquota do ano — <strong>oficial em 2026</strong>, <strong>estimativa do app</strong>{' '}
-          de 2027 em diante (nesse caso só informa).
+          dos itens contra o total da nota; alíquota do ano — <strong>oficial em 2026</strong>, <strong>fixada pelo Senado em 2027</strong>{' '}
+          e <strong>estimativa do app</strong> de 2028 em diante (de 2027 em diante, só informa).
         </p>
         <p>
           <strong>O que não é conferido:</strong> a base de cálculo, o valor do diferimento, a devolução de tributos, monofasia,

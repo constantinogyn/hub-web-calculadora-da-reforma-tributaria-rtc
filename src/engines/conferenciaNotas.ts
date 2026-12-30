@@ -1,5 +1,6 @@
 import { buscarClassificacao, percentualVigente, FONTE_CATALOGO, type TributoCbsIbs } from './classificacao';
 import { Decimal, arredondarValor } from './decimal';
+import { soDestaque } from './cobranca2027';
 import { ALIQUOTAS_ESTIMADAS, aliquotasOficiais } from './transicao';
 import type { CompetencyYear } from './types';
 import {
@@ -26,7 +27,8 @@ import {
  *   (HALF_EVEN), menos o diferimento (vDif) na NF-e/NFC-e — a mesma conta do
  *   motor oficial (CalculoCbsIbsService, ADR003) e do leiaute da NFS-e;
  * - alíquota nominal contra a de referência do ano: oficial em 2026,
- *   estimativa do app de 2027 a 2033 (só informativo).
+ *   fixada pelo Senado em 2027 e estimativa do app de 2028 a 2033 (nesses
+ *   anos, só informativo).
  *
  * O que NÃO é conferido: o XML contra os esquemas (XSD), a assinatura, a
  * situação da nota na SEFAZ/Ambiente Nacional, a base de cálculo (vBC), o
@@ -261,14 +263,23 @@ function referenciaDoAno(ano: number | null): { aliquotas: Record<TributoNota, n
   return null;
 }
 
-function conferirAliquotasDoAno(tributos: ConferenciaTributo[], ano: number | null): Apontamento[] {
+function conferirAliquotasDoAno(tributos: ConferenciaTributo[], ano: number | null, competencia: string | null): Apontamento[] {
   const ref = referenciaDoAno(ano);
   if (!ref) return [];
+  // Em janeiro e fevereiro de 2027 a nota ainda pode trazer as alíquotas de 2026 (NT 2025.002 v1.62).
+  const de2026 = competencia && soDestaque(`${competencia}-01`) ? referenciaDoAno(2026) : null;
   const apontamentos: Apontamento[] = [];
   for (const t of tributos) {
     if (t.aliquota === null) continue;
     const esperada = ref.aliquotas[t.tributo];
     if (Decimal.of(t.aliquota).compare(esperada) === 0) continue;
+    if (de2026 && Decimal.of(t.aliquota).compare(de2026.aliquotas[t.tributo]) === 0) {
+      apontamentos.push({
+        nivel: 'info',
+        mensagem: `${NOME_TRIBUTO[t.tributo]}: a nota usa a alíquota de 2026 (${br(t.aliquota)}%), aceita até 28/02/2027. A de 2027 é ${br(esperada)}%.`,
+      });
+      continue;
+    }
     apontamentos.push(
       ref.oficial
         ? {
@@ -277,7 +288,7 @@ function conferirAliquotasDoAno(tributos: ConferenciaTributo[], ano: number | nu
           }
         : {
             nivel: 'info',
-            mensagem: `${NOME_TRIBUTO[t.tributo]}: alíquota da nota (${br(t.aliquota)}%) diferente da ESTIMATIVA do app para ${ano} (${br(esperada)}%). Não há alíquota oficial para este ano na base da Receita; a nota pode estar certa.`,
+            mensagem: `${NOME_TRIBUTO[t.tributo]}: alíquota da nota (${br(t.aliquota)}%) diferente da ${ano === 2027 ? 'fixada' : 'ESTIMATIVA do app'} para ${ano} (${br(esperada)}%). ${ano === 2027 ? 'Confira a nota: a base da Receita ainda não traz as alíquotas deste ano.' : 'Não há alíquota oficial para este ano na base da Receita; a nota pode estar certa.'}`,
           }
     );
   }
@@ -490,7 +501,7 @@ function conferirNfe(xml: string, nota: ConferenciaNota, meu: string | null) {
         }
         item.tributos.push(t);
       }
-      item.apontamentos.push(...conferirAliquotasDoAno(item.tributos, nota.ano));
+      item.apontamentos.push(...conferirAliquotasDoAno(item.tributos, nota.ano, nota.competencia));
     } else if (extractTag(ibscbs, 'gIBSCBSMono')) {
       item.apontamentos.push({ nivel: 'info', mensagem: 'Item com monofasia (gIBSCBSMono): valores não conferidos pelo app.' });
     }
@@ -604,7 +615,7 @@ function conferirNfse(xml: string, nota: ConferenciaNota, meu: string | null) {
       );
       nota.totais[tributo] = item.tributos[item.tributos.length - 1].valorNota;
     }
-    item.apontamentos.push(...conferirAliquotasDoAno(item.tributos, nota.ano));
+    item.apontamentos.push(...conferirAliquotasDoAno(item.tributos, nota.ano, nota.competencia));
   }
 
   if (!blocoClass && !blocoValores) {

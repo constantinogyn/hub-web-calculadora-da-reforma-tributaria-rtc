@@ -7,6 +7,12 @@ const ESTILOS: Record<OrigemAliquotas, { texto: string; classe: string; titulo: 
       'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300',
     titulo: 'Alíquotas da base de dados oficial da Receita Federal para o ano.',
   },
+  fixada: {
+    texto: 'Fixada pelo Senado',
+    classe:
+      'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300',
+    titulo: 'Alíquotas de 2027 já definidas, mas ainda fora da base de dados da Receita Federal.',
+  },
   estimativa: {
     texto: 'ESTIMATIVA',
     classe:

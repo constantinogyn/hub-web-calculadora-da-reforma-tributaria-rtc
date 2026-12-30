@@ -11,7 +11,7 @@ import {
 import {
   ALIQUOTAS_ESTIMADAS,
   aliquotasOficiais,
-  FONTE_ESTIMATIVA,
+  fonteAliquotas,
   TRANSITION_SCHEDULE,
   TRANSITION_YEARS,
 } from '../../engines/transicao';
@@ -50,7 +50,7 @@ export function OverviewView({
   const oficiais = aliquotasOficiais(competencyYear);
   const aliquotasAno =
     oficiais ?? ALIQUOTAS_ESTIMADAS[competencyYear as Exclude<CompetencyYear, 2026>];
-  const origemAno = oficiais ? 'oficial' : 'estimativa';
+  const origemAno = oficiais ? 'oficial' : competencyYear === 2027 ? 'fixada' : 'estimativa';
   const progressPercent = Math.round(
     ((competencyYear - 2026) / (2033 - 2026)) * 100
   );
@@ -120,7 +120,7 @@ export function OverviewView({
         </div>
         <ol className="relative mt-6 grid gap-3 text-sm sm:grid-cols-3">
           {[
-            ['1', 'Escolha o ano da operação', 'No topo da tela. Só 2026 tem alíquotas oficiais.'],
+            ['1', 'Escolha o ano da operação', 'No topo da tela. Só 2026 está na base oficial da Receita.'],
             ['2', 'Preencha os dados', 'Passe o mouse no "?" para entender cada termo.'],
             ['3', 'Veja o resultado e a conta', 'Exporte em CSV/JSON ou salve a simulação.'],
           ].map(([n, titulo, texto]) => (
@@ -253,7 +253,7 @@ export function OverviewView({
               Cronograma da Transição Tributária (2026–2033)
             </h2>
             <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              Selecione um ano para ver as alíquotas usadas e sincronizar os simuladores. Só 2026 tem alíquotas oficiais.
+              Selecione um ano para ver as alíquotas usadas e sincronizar os simuladores. Só 2026 está na base oficial da Receita.
             </p>
           </div>
           <div className="font-mono text-xs font-semibold tabular-nums text-[#9A7200] dark:text-[#FFDF00]">
@@ -308,7 +308,7 @@ export function OverviewView({
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <OrigemBadge origem={origemAno} />
               {!oficiais && (
-                <p className="text-xs text-amber-800 dark:text-amber-300">{FONTE_ESTIMATIVA}</p>
+                <p className="text-xs text-amber-800 dark:text-amber-300">{fonteAliquotas(competencyYear)}</p>
               )}
             </div>
           </div>
@@ -340,7 +340,7 @@ export function OverviewView({
               <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
                 {activeTransition.impostoSeletivoVigente
                   ? 'Sem alíquota oficial: informe por item'
-                  : 'Começa em 2027'}
+                  : 'Começa em março de 2027'}
               </div>
             </div>
           </div>
@@ -432,7 +432,7 @@ export function OverviewView({
                       {sim.anoCompetencia}
                       {sim.origemAliquotas && sim.origemAliquotas !== 'oficial' && (
                         <span className="ml-1 text-[10px] font-semibold text-amber-700 dark:text-amber-400">
-                          {sim.origemAliquotas === 'estimativa' ? 'est.' : 'inf.'}
+                          {sim.origemAliquotas === 'estimativa' ? 'est.' : sim.origemAliquotas === 'fixada' ? 'fix.' : 'inf.'}
                         </span>
                       )}
                     </td>
