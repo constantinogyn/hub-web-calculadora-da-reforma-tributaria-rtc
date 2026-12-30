@@ -9,7 +9,15 @@ import type {
 } from '../engines/types';
 
 async function handleJsonResponse<T>(res: Response): Promise<T> {
-  const data = await res.json();
+  // Hospedagem fora do ar ou arquivo grande demais respondem em HTML, não em JSON.
+  const data = await res.json().catch(() => null);
+  if (data === null) {
+    throw new Error(
+      res.status === 413
+        ? 'O arquivo é grande demais (limite de 5 MB).'
+        : 'O servidor não respondeu como esperado. Tente de novo em instantes.'
+    );
+  }
   if (!res.ok) {
     const issueMessage = Array.isArray(data?.issues) && data.issues.length > 0
       ? data.issues.map((i: { message: string }) => i.message).join(' ')

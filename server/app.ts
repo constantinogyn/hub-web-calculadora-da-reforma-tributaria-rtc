@@ -129,7 +129,7 @@ export function createApiApp(opcoes: OpcoesApi = {}) {
         return;
       }
       const pdf = await generateDanfsePdf(parsed.metadata);
-      const nome = parsed.metadata.numeroNfse.replace(/[^\w.-]/g, '_');
+      const nome = parsed.metadata.numeroNfse.replace(/[^\w.-]/g, '_').slice(0, 60);
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `inline; filename="resumo-nfse-${nome}-nao-oficial.pdf"`);
       res.send(Buffer.from(pdf));

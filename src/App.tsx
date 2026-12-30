@@ -3,6 +3,7 @@ import { Sidebar } from './components/layout/Sidebar';
 import { Topbar } from './components/layout/Topbar';
 import { AuditView } from './components/views/AuditView';
 import { OverviewView } from './components/views/OverviewView';
+import { anoInicial } from './engines/transicao';
 import type {
   CompetencyYear,
   HealthResponse,
@@ -38,7 +39,7 @@ const ConferenciaNotasView = lazy(() =>
 
 export default function App() {
   const [activeRoute, setActiveRoute] = useState<ModuleRoute>('visao-geral');
-  const [competencyYear, setCompetencyYear] = useState<CompetencyYear>(2026);
+  const [competencyYear, setCompetencyYear] = useState<CompetencyYear>(() => anoInicial());
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark'>(() => loadSavedTheme());
